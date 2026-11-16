@@ -23,25 +23,19 @@ import reminderRoutes from "./routes/reminder.routes";
 import productionClientRoutes from "./routes/productionClient.routes";
 import catalogueRoutes from "./routes/catalogue.routes";
 
+
 const app = express();
 
 const allowedOrigins = [
   "http://localhost:5173",
-  "https://YOUR-DEPLOYED-FRONTEND-DOMAIN"
+  "https://erp-system-toyhub-corp.vercel.app",
 ];
 
 app.use(
   cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-
-      return callback(new Error("Not allowed by CORS"));
-    },
+    origin: allowedOrigins,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
-    credentials: true,
   })
 );
 

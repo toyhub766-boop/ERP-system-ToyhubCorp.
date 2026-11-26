@@ -69,11 +69,16 @@ const getPartyName = (party: Party) =>
 const formatCurrency = (value: number) =>
   `₹${Number(value || 0).toLocaleString("en-IN")}`;
 
+const EMPTY_REFILL_ITEMS: Array<{
+  catalogueProduct: string;
+  quantity: number;
+}> = [];
+
 const OrderCreateModal = ({
   open: controlledOpen,
   initialCustomerId,
   refillMode = false,
-  refillItems = [],
+  refillItems = EMPTY_REFILL_ITEMS,
   refillOf,
   refillSourceOrderNumber,
   onCreated,

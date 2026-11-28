@@ -446,10 +446,11 @@ const CustomerList = ({
   return (
     <section
       className="
-        flex
-        min-h-0
-        flex-col
-        overflow-hidden
+  flex
+  h-full
+  min-h-0
+  flex-col
+  overflow-hidden
         rounded-3xl
         border
         border-slate-200

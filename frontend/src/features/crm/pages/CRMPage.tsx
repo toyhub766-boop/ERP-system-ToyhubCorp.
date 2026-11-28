@@ -242,10 +242,10 @@ const CRMPage = () => {
 
             return stillExists
               ? {
-                  ...stillExists,
-                  source: "CRM",
-                  crmType: "LEAD",
-                }
+                ...stillExists,
+                source: "CRM",
+                crmType: "LEAD",
+              }
               : current;
           }
 
@@ -286,7 +286,7 @@ const CRMPage = () => {
             if (
               !current?._id ||
               current.source !==
-                "ACCOUNTS"
+              "ACCOUNTS"
             ) {
               return current;
             }
@@ -437,9 +437,9 @@ const CRMPage = () => {
 
               return (
                 party.partyType ===
-                  "CUSTOMER" ||
+                "CUSTOMER" ||
                 party.partyType ===
-                  "SUPPLIER"
+                "SUPPLIER"
               );
             }
           )
@@ -476,9 +476,9 @@ const CRMPage = () => {
       crmRecords.find(
         (record: any) =>
           record._id ===
-            selectedCustomer._id &&
+          selectedCustomer._id &&
           record.source ===
-            selectedCustomer.source
+          selectedCustomer.source
       );
 
     if (updated) {
@@ -705,7 +705,7 @@ const CRMPage = () => {
 
       window.alert(
         error?.response?.data?.message ||
-          "Failed to send order to Production."
+        "Failed to send order to Production."
       );
     }
   };
@@ -734,7 +734,7 @@ const CRMPage = () => {
 
       window.alert(
         error?.response?.data?.message ||
-          "Failed to confirm order."
+        "Failed to confirm order."
       );
     }
   };
@@ -760,7 +760,7 @@ const CRMPage = () => {
 
       window.alert(
         error?.response?.data?.message ||
-          "Failed to delete selected orders."
+        "Failed to delete selected orders."
       );
 
       throw error;
@@ -802,8 +802,8 @@ const CRMPage = () => {
       (candidate: any) =>
         String(
           candidate?.refillOf?._id ||
-            candidate?.refillOf ||
-            "",
+          candidate?.refillOf ||
+          "",
         ) === parentId,
     );
 
@@ -822,8 +822,8 @@ const CRMPage = () => {
       refillItems.forEach((item: any) => {
         const catalogueId = String(
           item?.catalogueProduct?._id ||
-            item?.catalogueProduct ||
-            "",
+          item?.catalogueProduct ||
+          "",
         );
 
         if (!catalogueId) return;
@@ -856,7 +856,7 @@ const CRMPage = () => {
             quantity: Math.max(
               0,
               Number(item.quantity || 0) -
-                alreadyRefilled,
+              alreadyRefilled,
             ),
           };
         })
@@ -918,7 +918,7 @@ const CRMPage = () => {
 
         window.alert(
           error?.response?.data?.message ||
-            "Failed to delete order."
+          "Failed to delete order."
         );
       }
     };
@@ -988,10 +988,9 @@ const CRMPage = () => {
               bg-white
               shadow-sm
               transition
-              ${
-                showFollowUpCenter
-                  ? "border-[#172B6B] bg-[#172B6B] text-white"
-                  : "border-slate-200 text-[#172B6B] hover:bg-slate-50"
+              ${showFollowUpCenter
+                ? "border-[#172B6B] bg-[#172B6B] text-white"
+                : "border-slate-200 text-[#172B6B] hover:bg-slate-50"
               }
             `}
           >
@@ -1023,10 +1022,9 @@ const CRMPage = () => {
               bg-white
               shadow-sm
               transition
-              ${
-                showCRMOverview
-                  ? "border-[#172B6B] bg-[#172B6B] text-white"
-                  : "border-slate-200 text-[#172B6B] hover:bg-slate-50"
+              ${showCRMOverview
+                ? "border-[#172B6B] bg-[#172B6B] text-white"
+                : "border-slate-200 text-[#172B6B] hover:bg-slate-50"
               }
             `}
           >
@@ -1288,234 +1286,238 @@ const CRMPage = () => {
 
             {activeTab ===
               "customers" && (
-              <>
-                <div
-                  className="
-                    hidden
-                    gap-5
-                    xl:grid
-                    xl:grid-cols-[360px_minmax(0,1fr)]
-                  "
-                >
-                  <div className="min-w-0">
-                    <CustomerList
-                      search={
-                        search
-                      }
-                      setSearch={
-                        setSearch
-                      }
-                      customers={
-                        crmRecords
-                      }
-                      selectedCustomer={
-                        selectedCustomer
-                      }
-                      setSelectedCustomer={
-                        setSelectedCustomer
-                      }
-                    />
+                <>
+                  <div
+                    className="
+    hidden
+    min-h-0
+    gap-5
+    xl:grid
+    xl:grid-cols-[360px_minmax(0,1fr)]
+    xl:h-[min(68vh,680px)]
+    xl:min-h-[500px]
+    xl:items-stretch
+  "
+                  >
+                    <div className="h-full min-h-0 min-w-0 overflow-hidden">
+  <CustomerList
+                        search={
+                          search
+                        }
+                        setSearch={
+                          setSearch
+                        }
+                        customers={
+                          crmRecords
+                        }
+                        selectedCustomer={
+                          selectedCustomer
+                        }
+                        setSelectedCustomer={
+                          setSelectedCustomer
+                        }
+                      />
+                    </div>
+
+                    <div className="h-full min-h-0 min-w-0 overflow-y-auto overscroll-y-contain">
+  <CustomerProfile
+                        customer={
+                          selectedCustomer
+                        }
+                        orders={
+                          customerOrders
+                        }
+                        onEdit={(
+                          customer
+                        ) => {
+                          if (
+                            customer?.source ===
+                            "ACCOUNTS"
+                          ) {
+                            window.alert(
+                              "This customer is managed from Accounts."
+                            );
+
+                            return;
+                          }
+
+                          setEditingCustomer(
+                            customer
+                          );
+
+                          setShowAddCustomer(
+                            true
+                          );
+                        }}
+                        onDelete={
+                          handleDeleteCustomer
+                        }
+                        onCreateOrder={
+                          handleCreateOrder
+                        }
+                        onAddNote={() => {
+                          if (
+                            selectedCustomer?.source ===
+                            "ACCOUNTS"
+                          ) {
+                            window.alert(
+                              "Conversation notes for Account Parties are managed from the Accounts relationship."
+                            );
+
+                            return;
+                          }
+
+                          setShowNoteModal(
+                            true
+                          );
+                        }}
+                      />
+                    </div>
                   </div>
 
-                  <div className="min-w-0">
-                    <CustomerProfile
-                      customer={
-                        selectedCustomer
-                      }
-                      orders={
-                        customerOrders
-                      }
-                      onEdit={(
-                        customer
-                      ) => {
-                        if (
-                          customer?.source ===
-                          "ACCOUNTS"
-                        ) {
-                          window.alert(
-                            "This customer is managed from Accounts."
-                          );
-
-                          return;
+                  <div className="xl:hidden">
+                    {!selectedCustomer && (
+                      <CustomerList
+                        search={
+                          search
                         }
+                        setSearch={
+                          setSearch
+                        }
+                        customers={
+                          crmRecords
+                        }
+                        selectedCustomer={
+                          selectedCustomer
+                        }
+                        setSelectedCustomer={
+                          setSelectedCustomer
+                        }
+                      />
+                    )}
 
-                        setEditingCustomer(
+                    {selectedCustomer && (
+                      <CustomerProfile
+                        customer={
+                          selectedCustomer
+                        }
+                        orders={
+                          customerOrders
+                        }
+                        onBackToList={() =>
+                          setSelectedCustomer(
+                            null
+                          )
+                        }
+                        onEdit={(
                           customer
-                        );
+                        ) => {
+                          if (
+                            customer?.source ===
+                            "ACCOUNTS"
+                          ) {
+                            window.alert(
+                              "This customer is managed from Accounts."
+                            );
 
-                        setShowAddCustomer(
-                          true
-                        );
-                      }}
-                      onDelete={
-                        handleDeleteCustomer
-                      }
-                      onCreateOrder={
-                        handleCreateOrder
-                      }
-                      onAddNote={() => {
-                        if (
-                          selectedCustomer?.source ===
-                          "ACCOUNTS"
-                        ) {
-                          window.alert(
-                            "Conversation notes for Account Parties are managed from the Accounts relationship."
+                            return;
+                          }
+
+                          setEditingCustomer(
+                            customer
                           );
 
-                          return;
+                          setShowAddCustomer(
+                            true
+                          );
+                        }}
+                        onDelete={
+                          handleDeleteCustomer
                         }
+                        onCreateOrder={
+                          handleCreateOrder
+                        }
+                        onAddNote={() => {
+                          if (
+                            selectedCustomer?.source ===
+                            "ACCOUNTS"
+                          ) {
+                            window.alert(
+                              "Conversation notes for Account Parties are managed from the Accounts relationship."
+                            );
 
-                        setShowNoteModal(
-                          true
-                        );
-                      }}
-                    />
+                            return;
+                          }
+
+                          setShowNoteModal(
+                            true
+                          );
+                        }}
+                      />
+                    )}
                   </div>
-                </div>
-
-                <div className="xl:hidden">
-                  {!selectedCustomer && (
-                    <CustomerList
-                      search={
-                        search
-                      }
-                      setSearch={
-                        setSearch
-                      }
-                      customers={
-                        crmRecords
-                      }
-                      selectedCustomer={
-                        selectedCustomer
-                      }
-                      setSelectedCustomer={
-                        setSelectedCustomer
-                      }
-                    />
-                  )}
-
-                  {selectedCustomer && (
-                    <CustomerProfile
-                      customer={
-                        selectedCustomer
-                      }
-                      orders={
-                        customerOrders
-                      }
-                      onBackToList={() =>
-                        setSelectedCustomer(
-                          null
-                        )
-                      }
-                      onEdit={(
-                        customer
-                      ) => {
-                        if (
-                          customer?.source ===
-                          "ACCOUNTS"
-                        ) {
-                          window.alert(
-                            "This customer is managed from Accounts."
-                          );
-
-                          return;
-                        }
-
-                        setEditingCustomer(
-                          customer
-                        );
-
-                        setShowAddCustomer(
-                          true
-                        );
-                      }}
-                      onDelete={
-                        handleDeleteCustomer
-                      }
-                      onCreateOrder={
-                        handleCreateOrder
-                      }
-                      onAddNote={() => {
-                        if (
-                          selectedCustomer?.source ===
-                          "ACCOUNTS"
-                        ) {
-                          window.alert(
-                            "Conversation notes for Account Parties are managed from the Accounts relationship."
-                          );
-
-                          return;
-                        }
-
-                        setShowNoteModal(
-                          true
-                        );
-                      }}
-                    />
-                  )}
-                </div>
-              </>
-            )}
+                </>
+              )}
 
             {/* Catalogue */}
 
             {activeTab ===
               "catalogue" && (
-              <Catalogue />
-            )}
+                <Catalogue />
+              )}
 
             {/* Sales Pipeline */}
 
             {activeTab ===
               "pipeline" && (
-              <SalesPipeline />
-            )}
+                <SalesPipeline />
+              )}
 
             {/* Due Dates */}
 
             {activeTab ===
               "dues" && (
-              <CRMDueDates />
-            )}
+                <CRMDueDates />
+              )}
 
             {/* Orders */}
 
             {activeTab ===
               "orders" && (
-              <div className="space-y-5">
-                <div className="flex justify-end">
-                  <OrderCreateModal
-                    onCreated={async () => {
-                      await Promise.all([
-                        loadCRMOrders(),
-                        loadProductionOrders(),
-                        loadDispatches(),
-                      ]);
+                <div className="space-y-5">
+                  <div className="flex justify-end">
+                    <OrderCreateModal
+                      onCreated={async () => {
+                        await Promise.all([
+                          loadCRMOrders(),
+                          loadProductionOrders(),
+                          loadDispatches(),
+                        ]);
+                      }}
+                    />
+                  </div>
+
+                  <OrdersTable
+                    orders={crmOrders}
+                    productionOrders={orders}
+                    dispatches={dispatches}
+                    onConfirm={handleConfirmCRMOrder}
+                    onSendToProduction={
+                      handleSendOrderToProduction
+                    }
+                    onEdit={() => {
+                      window.alert(
+                        "CRM order editing is handled through order status and notes."
+                      );
                     }}
+                    onDelete={handleDeleteCRMOrder}
+                    onBulkDelete={
+                      handleBulkDeleteCRMOrders
+                    }
+                    onRefill={handleRefillOrder}
                   />
                 </div>
-
-                <OrdersTable
-                  orders={crmOrders}
-                  productionOrders={orders}
-                  dispatches={dispatches}
-                  onConfirm={handleConfirmCRMOrder}
-                  onSendToProduction={
-                    handleSendOrderToProduction
-                  }
-                  onEdit={() => {
-                    window.alert(
-                      "CRM order editing is handled through order status and notes."
-                    );
-                  }}
-                  onDelete={handleDeleteCRMOrder}
-                  onBulkDelete={
-                    handleBulkDeleteCRMOrders
-                  }
-                  onRefill={handleRefillOrder}
-                />
-              </div>
-            )}
+              )}
           </div>
         </section>
 
@@ -1604,7 +1606,7 @@ const CRMPage = () => {
           }
           customerId={
             selectedCustomer?.source ===
-            "CRM"
+              "CRM"
               ? selectedCustomer?._id
               : undefined
           }

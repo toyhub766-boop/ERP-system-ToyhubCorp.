@@ -2511,8 +2511,8 @@ const KanbanColumn = ({
 
     </div>
 
-    <div
-      className={`min-h-[220px] space-y-3 bg-slate-100 p-2.5 ${dragOver
+        <div
+      className={`pipeline-column-list min-h-[220px] space-y-3 bg-slate-100 p-2.5 ${dragOver
         ? "bg-[#172B6B]/5"
         : ""
         }`}

@@ -1,11 +1,13 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
 import type {
   Dispatch,
+  DragEvent,
   ReactNode,
   SetStateAction,
 } from "react";
@@ -704,6 +706,54 @@ const SalesPipeline = () => {
   ] = useState<string | null>(
     null
   );
+
+  // Keep the top scrollbar and Kanban board synchronized.
+const boardScrollRef = useRef<HTMLDivElement | null>(null);
+const topScrollRef = useRef<HTMLDivElement | null>(null);
+
+const syncPipelineScroll = (
+  source: "top" | "board"
+) => {
+  const sourceElement =
+    source === "top"
+      ? topScrollRef.current
+      : boardScrollRef.current;
+
+  const targetElement =
+    source === "top"
+      ? boardScrollRef.current
+      : topScrollRef.current;
+
+  if (
+    sourceElement &&
+    targetElement &&
+    targetElement.scrollLeft !== sourceElement.scrollLeft
+  ) {
+    targetElement.scrollLeft = sourceElement.scrollLeft;
+  }
+};
+
+const handleBoardDragOver = (
+  event: DragEvent<HTMLDivElement>
+) => {
+  if (!draggingRecord) return;
+
+  const board = boardScrollRef.current;
+
+  if (!board) return;
+
+  const bounds = board.getBoundingClientRect();
+  const edgeThreshold = 90;
+  const scrollStep = 18;
+
+  if (event.clientX > bounds.right - edgeThreshold) {
+    board.scrollLeft += scrollStep;
+    syncPipelineScroll("board");
+  } else if (event.clientX < bounds.left + edgeThreshold) {
+    board.scrollLeft -= scrollStep;
+    syncPipelineScroll("board");
+  }
+};
 
   /* =======================================================
      LOAD
@@ -2141,9 +2191,33 @@ const SalesPipeline = () => {
 
         </div>
 
-        <div className="overflow-x-auto bg-slate-50 p-4">
+        {/* TOP HORIZONTAL SCROLLBAR */}
+<div
+  ref={topScrollRef}
+  className="pipeline-top-scroll border-b border-slate-200 bg-slate-50 px-4 pt-3"
+  onScroll={() => syncPipelineScroll("top")}
+  aria-label="Scroll sales pipeline horizontally"
+>
+  <div
+    style={{
+      width: `${
+        STAGES.length * 285 +
+        (STAGES.length - 1) * 16 +
+        32
+      }px`,
+      height: "1px",
+    }}
+  />
+</div>
 
-          <div className="flex min-w-max items-start gap-4">
+{/* KANBAN BOARD */}
+<div
+  ref={boardScrollRef}
+  className="pipeline-board-scroll bg-slate-50 p-4"
+  onScroll={() => syncPipelineScroll("board")}
+  onDragOver={handleBoardDragOver}
+>
+  <div className="flex min-w-max items-start gap-4">
 
             {STAGES.map(
               stage => {

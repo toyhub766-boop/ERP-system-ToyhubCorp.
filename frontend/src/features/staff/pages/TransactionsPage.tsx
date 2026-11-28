@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -17,14 +18,12 @@ const TransactionsPage = () => {
   const [transactions, setTransactions] =
     useState<Transaction[]>([]);
 
-  const [loading, setLoading] =
-    useState(true);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetch = async () => {
       try {
         const data = await getTransactions();
-
         setTransactions(data);
       } catch (err) {
         console.error(err);
@@ -36,40 +35,33 @@ const TransactionsPage = () => {
     fetch();
   }, []);
 
-  const todaysRecords = transactions.filter(
-    (item) => {
-      const today = new Date();
-      const date = new Date(item.createdAt);
+  const todaysRecords = transactions.filter((item) => {
+    const today = new Date();
+    const date = new Date(item.createdAt);
 
-      return (
-        today.getDate() === date.getDate() &&
-        today.getMonth() === date.getMonth() &&
-        today.getFullYear() === date.getFullYear()
-      );
+    return (
+      today.getDate() === date.getDate() &&
+      today.getMonth() === date.getMonth() &&
+      today.getFullYear() === date.getFullYear()
+    );
+  }).length;
+
+  const getPerformedBy = (item: Transaction) => {
+    const user = item.performedBy;
+
+    if (user && typeof user === "object") {
+      return user.name || "Unknown User";
     }
-  ).length;
+
+    return user ? "User recorded" : "Not recorded";
+  };
 
   return (
-    <div
-      className="
-        min-h-screen
-        bg-slate-100
-        pb-24
-      "
-    >
+    <div className="min-h-screen bg-slate-100 pb-24">
       <PageContainer>
-        <div
-          className="
-            mx-auto
-            w-full
-            max-w-4xl
-            space-y-5
-            sm:space-y-6
-          "
-        >
-          {/* =====================================================
-              HEADER
-          ===================================================== */}
+        <div className="mx-auto w-full max-w-4xl space-y-5 sm:space-y-6">
+
+          {/* HEADER */}
 
           <PageHeader
             title="Transactions"
@@ -79,20 +71,11 @@ const TransactionsPage = () => {
                 type="button"
                 onClick={() => navigate(-1)}
                 className="
-                  rounded-xl
-                  border
-                  border-slate-200
-                  bg-white
-                  px-3.5
-                  py-2.5
-                  text-sm
-                  font-medium
-                  text-slate-700
-                  shadow-sm
-                  transition
-                  hover:bg-slate-50
-                  active:scale-[0.98]
-                  sm:px-4
+                  rounded-xl border border-slate-200
+                  bg-white px-3.5 py-2.5
+                  text-sm font-medium text-slate-700
+                  shadow-sm transition hover:bg-slate-50
+                  active:scale-[0.98] sm:px-4
                 "
               >
                 ← Back
@@ -100,18 +83,9 @@ const TransactionsPage = () => {
             }
           />
 
-          {/* =====================================================
-              STATS
-          ===================================================== */}
+          {/* STATS */}
 
-          <div
-            className="
-              grid
-              grid-cols-2
-              gap-3
-              sm:gap-5
-            "
-          >
+          <div className="grid grid-cols-2 gap-3 sm:gap-5">
             <StatCard
               title="Total Transactions"
               value={transactions.length}
@@ -123,81 +97,33 @@ const TransactionsPage = () => {
             />
           </div>
 
-          {/* =====================================================
-              CONTENT
-          ===================================================== */}
+          {/* CONTENT */}
 
           {loading ? (
             <SectionCard>
-              <div
-                className="
-                  flex
-                  flex-col
-                  items-center
-                  justify-center
-                  py-16
-                  text-center
-                "
-              >
-                <div
-                  className="
-                    mb-4
-                    h-9
-                    w-9
-                    animate-spin
-                    rounded-full
-                    border-4
-                    border-slate-200
-                    border-t-[#17357A]
-                  "
-                />
+              <div className="flex flex-col items-center justify-center py-16 text-center">
+                <div className="
+                  mb-4 h-9 w-9 animate-spin rounded-full
+                  border-4 border-slate-200
+                  border-t-[#17357A]
+                " />
 
-                <p
-                  className="
-                    text-sm
-                    font-medium
-                    text-slate-600
-                  "
-                >
+                <p className="text-sm font-medium text-slate-600">
                   Loading transactions...
                 </p>
               </div>
             </SectionCard>
           ) : transactions.length === 0 ? (
             <SectionCard>
-              <div
-                className="
-                  py-14
-                  text-center
-                  sm:py-16
-                "
-              >
-                <div className="mb-4 text-4xl sm:text-5xl">
-                  📄
-                </div>
+              <div className="py-14 text-center sm:py-16">
+                <div className="mb-4 text-4xl">📄</div>
 
-                <h3
-                  className="
-                    text-lg
-                    font-semibold
-                    text-slate-800
-                  "
-                >
+                <h3 className="text-lg font-semibold text-slate-800">
                   No Transactions Found
                 </h3>
 
-                <p
-                  className="
-                    mx-auto
-                    mt-2
-                    max-w-sm
-                    text-sm
-                    leading-5
-                    text-slate-500
-                  "
-                >
-                  Stock movement will appear here once
-                  inventory is updated.
+                <p className="mx-auto mt-2 max-w-sm text-sm leading-5 text-slate-500">
+                  Stock movement will appear here once inventory is updated.
                 </p>
               </div>
             </SectionCard>
@@ -208,279 +134,123 @@ const TransactionsPage = () => {
                   key={item._id}
                   className="space-y-4 sm:space-y-5"
                 >
-                  {/* =================================================
-                      TRANSACTION HEADER
-                  ================================================= */}
+                  {/* TRANSACTION HEADER */}
 
-                  <div
-                    className="
-                      flex
-                      flex-col
-                      gap-3
-                      sm:flex-row
-                      sm:items-start
-                      sm:justify-between
-                    "
-                  >
+                  <div className="
+                    flex flex-col gap-3
+                    sm:flex-row sm:items-start sm:justify-between
+                  ">
                     <div className="min-w-0">
-                      <h2
-                        className="
-                          truncate
-                          text-base
-                          font-bold
-                          text-slate-900
-                          sm:text-lg
-                        "
-                      >
-                        {item.product?.name ||
-                          "Deleted Product"}
+                      <h2 className="
+                        truncate text-base font-bold
+                        text-slate-900 sm:text-lg
+                      ">
+                        {item.product?.name || "Deleted Product"}
                       </h2>
 
-                      <p
-                        className="
-                          mt-1
-                          truncate
-                          text-sm
-                          text-slate-500
-                        "
-                      >
+                      <p className="mt-1 truncate text-sm text-slate-500">
                         {item.reason}
                       </p>
                     </div>
 
-                    <span
-                      className={`
-                        inline-flex
-                        w-fit
-                        shrink-0
-                        rounded-full
-                        px-3
-                        py-1
-                        text-[11px]
-                        font-semibold
-                        sm:text-xs
-                        ${
-                          item.type === "IN"
-                            ? "bg-green-100 text-green-700"
-                            : "bg-red-100 text-red-700"
-                        }
-                      `}
-                    >
-                      {item.type === "IN"
-                        ? "Stock In"
-                        : "Stock Out"}
+                    <span className={`
+                      inline-flex w-fit shrink-0 rounded-full
+                      px-3 py-1 text-[11px] font-semibold sm:text-xs
+                      ${
+                        item.type === "IN"
+                          ? "bg-green-100 text-green-700"
+                          : "bg-red-100 text-red-700"
+                      }
+                    `}>
+                      {item.type === "IN" ? "Stock In" : "Stock Out"}
                     </span>
                   </div>
 
-                  {/* =================================================
-                      STOCK NUMBERS
-                  ================================================= */}
+                  {/* STOCK NUMBERS */}
 
-                  <div
-                    className="
-                      grid
-                      grid-cols-3
-                      gap-2
-                      sm:gap-4
-                    "
-                  >
-                    <div
-                      className="
-                        min-w-0
-                        rounded-xl
-                        bg-slate-50
-                        px-2
-                        py-3
-                        text-center
-                        sm:p-4
-                      "
-                    >
-                      <p
+                  <div className="grid grid-cols-3 gap-2 sm:gap-4">
+                    {[
+                      {
+                        label: "Quantity",
+                        value: item.quantity,
+                        primary: true,
+                      },
+                      {
+                        label: "Previous",
+                        value: item.previousStock,
+                      },
+                      {
+                        label: "Current",
+                        value: item.currentStock,
+                      },
+                    ].map((stat) => (
+                      <div
+                        key={stat.label}
                         className="
-                          truncate
-                          text-[9px]
-                          font-semibold
-                          uppercase
-                          tracking-wide
-                          text-slate-400
+                          min-w-0 rounded-xl bg-slate-50
+                          px-2 py-3 text-center sm:p-4
+                        "
+                      >
+                        <p className="
+                          truncate text-[9px] font-semibold
+                          uppercase tracking-wide text-slate-400
                           sm:text-xs
-                          sm:text-slate-500
-                        "
-                      >
-                        Quantity
-                      </p>
+                        ">
+                          {stat.label}
+                        </p>
 
-                      <h3
-                        className="
-                          mt-1
-                          text-xl
-                          font-bold
-                          text-[#17357A]
-                          sm:mt-2
-                          sm:text-2xl
-                        "
-                      >
-                        {item.quantity}
-                      </h3>
-                    </div>
-
-                    <div
-                      className="
-                        min-w-0
-                        rounded-xl
-                        bg-slate-50
-                        px-2
-                        py-3
-                        text-center
-                        sm:p-4
-                      "
-                    >
-                      <p
-                        className="
-                          truncate
-                          text-[9px]
-                          font-semibold
-                          uppercase
-                          tracking-wide
-                          text-slate-400
-                          sm:text-xs
-                          sm:text-slate-500
-                        "
-                      >
-                        Previous
-                      </p>
-
-                      <h3
-                        className="
-                          mt-1
-                          text-lg
-                          font-semibold
-                          text-slate-800
-                          sm:mt-2
-                          sm:text-xl
-                        "
-                      >
-                        {item.previousStock}
-                      </h3>
-                    </div>
-
-                    <div
-                      className="
-                        min-w-0
-                        rounded-xl
-                        bg-slate-50
-                        px-2
-                        py-3
-                        text-center
-                        sm:p-4
-                      "
-                    >
-                      <p
-                        className="
-                          truncate
-                          text-[9px]
-                          font-semibold
-                          uppercase
-                          tracking-wide
-                          text-slate-400
-                          sm:text-xs
-                          sm:text-slate-500
-                        "
-                      >
-                        Current
-                      </p>
-
-                      <h3
-                        className="
-                          mt-1
-                          text-lg
-                          font-semibold
-                          text-slate-800
-                          sm:mt-2
-                          sm:text-xl
-                        "
-                      >
-                        {item.currentStock}
-                      </h3>
-                    </div>
+                        <h3 className={`
+                          mt-1 sm:mt-2
+                          ${
+                            stat.primary
+                              ? "text-xl font-bold text-[#17357A] sm:text-2xl"
+                              : "text-lg font-semibold text-slate-800 sm:text-xl"
+                          }
+                        `}>
+                          {stat.value}
+                        </h3>
+                      </div>
+                    ))}
                   </div>
 
-                  {/* =================================================
-                      MOVEMENT + DATE
-                  ================================================= */}
+                  {/* MOVEMENT + DATE */}
 
-                  <div
-                    className="
-                      flex
-                      flex-col
-                      gap-3
-                      border-t
-                      border-slate-100
-                      pt-4
-                      sm:flex-row
-                      sm:items-center
-                      sm:justify-between
-                    "
-                  >
+                  <div className="
+                    flex flex-col gap-3 border-t
+                    border-slate-100 pt-4
+                    sm:flex-row sm:items-center sm:justify-between
+                  ">
                     <div className="min-w-0">
-                      <p
-                        className="
-                          text-[10px]
-                          font-semibold
-                          uppercase
-                          tracking-wide
-                          text-slate-400
-                          sm:text-xs
-                          sm:text-slate-500
-                        "
-                      >
+                      <p className="
+                        text-[10px] font-semibold uppercase
+                        tracking-wide text-slate-400 sm:text-xs
+                      ">
                         Movement
                       </p>
 
-                      <p
-                        className="
-                          mt-1
-                          text-sm
-                          font-semibold
-                          text-slate-800
-                        "
-                      >
-                        {item.previousStock} →{" "}
-                        {item.currentStock}
+                      <p className="mt-1 text-sm font-semibold text-slate-800">
+                        {item.previousStock} → {item.currentStock}
+                      </p>
+
+                      {/* RESPONSIBLE USER */}
+
+                      <p className="mt-2 text-xs text-slate-500">
+                        <span className="font-medium text-slate-600">
+                          Performed by:
+                        </span>{" "}
+                        <span className="font-semibold text-slate-700">
+                          {getPerformedBy(item)}
+                        </span>
                       </p>
                     </div>
 
-                    <div
-                      className="
-                        text-left
-                        sm:text-right
-                      "
-                    >
-                      <p
-                        className="
-                          text-xs
-                          font-medium
-                          text-slate-700
-                          sm:text-sm
-                        "
-                      >
-                        {new Date(
-                          item.createdAt
-                        ).toLocaleDateString()}
+                    <div className="text-left sm:text-right">
+                      <p className="text-xs font-medium text-slate-700 sm:text-sm">
+                        {new Date(item.createdAt).toLocaleDateString("en-IN")}
                       </p>
 
-                      <p
-                        className="
-                          mt-0.5
-                          text-[11px]
-                          text-slate-400
-                          sm:text-xs
-                          sm:text-slate-500
-                        "
-                      >
-                        {new Date(
-                          item.createdAt
-                        ).toLocaleTimeString()}
+                      <p className="mt-0.5 text-[11px] text-slate-400 sm:text-xs">
+                        {new Date(item.createdAt).toLocaleTimeString("en-IN")}
                       </p>
                     </div>
                   </div>

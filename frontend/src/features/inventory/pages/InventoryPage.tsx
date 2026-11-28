@@ -26,6 +26,9 @@ import SectionCard from "../../../components/ui/SectionCard";
 import PageHeader from "../../../components/ui/PageHeader";
 import StatCard from "../../../components/ui/StatCard";
 
+import { exportInventoryExcel } from "../../../utils/exportInventoryExcel";
+import { exportInventoryPdf } from "../../../utils/exportInventoryPdf";
+
 const InventoryPage = () => {
   const navigate = useNavigate();
 
@@ -70,6 +73,8 @@ const InventoryPage = () => {
 
   const [selectedType, setSelectedType] =
     useState("All");
+
+  const [showFilters, setShowFilters] = useState(false);
 
   /* ============================================================
      FETCH DATA
@@ -148,6 +153,20 @@ setTransactions(transactionsData);
       );
     }
   );
+
+  const handleExportExcel = () => {
+  exportInventoryExcel(
+    filteredProducts,
+    "Toy_Hub_Filtered_Inventory"
+  );
+};
+
+const handleExportPdf = () => {
+  exportInventoryPdf(
+    filteredProducts,
+    "Toy Hub Corporation - Inventory Report"
+  );
+};
 
 
   const latestTransactionBySku = new Map<
@@ -278,52 +297,142 @@ transactions.forEach((transaction) => {
         </section>
 
         {/* =====================================================
-            SEARCH + FILTERS
-        ===================================================== */}
+    SEARCH + COLLAPSIBLE FILTERS
+===================================================== */}
 
-        <section
-          className="
-            space-y-4
-            sm:space-y-5
-            lg:space-y-6
-          "
-        >
-          <InventorySearch
-            value={search}
-            onChange={setSearch}
-          />
+<section className="space-y-3">
 
-          <InventoryFilters
-            categories={categories.map(
-              (c) => c.name
-            )}
-            warehouses={warehouses}
-            selectedCategory={
-              selectedCategory
-            }
-            selectedStatus={
-              selectedStatus
-            }
-            selectedWarehouse={
-              selectedWarehouse
-            }
-            selectedType={
-              selectedType
-            }
-            onCategoryChange={
-              setSelectedCategory
-            }
-            onStatusChange={
-              setSelectedStatus
-            }
-            onWarehouseChange={
-              setSelectedWarehouse
-            }
-            onTypeChange={
-              setSelectedType
-            }
-          />
-        </section>
+  <InventorySearch
+    value={search}
+    onChange={setSearch}
+  />
+
+  <button
+    type="button"
+    onClick={() => setShowFilters((current) => !current)}
+    aria-expanded={showFilters}
+    aria-controls="admin-inventory-filters"
+    className="
+      flex
+      min-h-11
+      w-full
+      items-center
+      justify-between
+      rounded-xl
+      border
+      border-slate-200
+      bg-white
+      px-4
+      py-3
+      text-sm
+      font-medium
+      text-slate-700
+      shadow-sm
+      transition
+      hover:bg-slate-50
+      active:scale-[0.99]
+    "
+  >
+    <span className="flex items-center gap-2">
+      <span className="text-[#17357A]">☷</span>
+      Filters
+    </span>
+
+    <span className="flex items-center gap-2">
+      {(selectedCategory !== "All" ||
+        selectedStatus !== "All" ||
+        selectedWarehouse !== "" ||
+        selectedType !== "All") && (
+        <span className="
+          h-2
+          w-2
+          rounded-full
+          bg-[#17357A]
+        " />
+      )}
+
+      <span className="text-xs text-slate-400">
+        {showFilters ? "Hide" : "Show"}
+      </span>
+
+      <span
+        className={`
+          text-slate-500
+          transition-transform
+          duration-200
+          ${showFilters ? "rotate-180" : ""}
+        `}
+      >
+        ▼
+      </span>
+    </span>
+  </button>
+
+  <div className="flex flex-wrap gap-2">
+  <button
+    type="button"
+    onClick={handleExportExcel}
+    disabled={filteredProducts.length === 0}
+    className="
+      rounded-xl
+      border border-green-200
+      bg-green-50
+      px-4 py-2.5
+      text-sm font-semibold
+      text-green-700
+      hover:bg-green-100
+      disabled:cursor-not-allowed
+      disabled:opacity-40
+    "
+  >
+    Export Excel
+  </button>
+
+  <button
+    type="button"
+    onClick={handleExportPdf}
+    disabled={filteredProducts.length === 0}
+    className="
+      rounded-xl
+      border border-red-200
+      bg-red-50
+      px-4 py-2.5
+      text-sm font-semibold
+      text-red-700
+      hover:bg-red-100
+      disabled:cursor-not-allowed
+      disabled:opacity-40
+    "
+  >
+    Export PDF
+  </button>
+
+  <span className="self-center text-xs text-slate-500">
+    {filteredProducts.length} products to export
+  </span>
+</div>
+
+  {showFilters && (
+    <div
+      id="admin-inventory-filters"
+      className="animate-in fade-in slide-in-from-top-2 duration-200"
+    >
+      <InventoryFilters
+        categories={categories.map((c) => c.name)}
+        warehouses={warehouses}
+        selectedCategory={selectedCategory}
+        selectedStatus={selectedStatus}
+        selectedWarehouse={selectedWarehouse}
+        selectedType={selectedType}
+        onCategoryChange={setSelectedCategory}
+        onStatusChange={setSelectedStatus}
+        onWarehouseChange={setSelectedWarehouse}
+        onTypeChange={setSelectedType}
+      />
+    </div>
+  )}
+
+</section>
 
         {/* =====================================================
             PRODUCTS

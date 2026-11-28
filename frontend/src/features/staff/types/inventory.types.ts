@@ -55,6 +55,7 @@ export interface Transaction {
   };
 
   performedBy?: {
-    name: string;
-  };
+  _id: string;
+  name: string;
+} | string;
 }

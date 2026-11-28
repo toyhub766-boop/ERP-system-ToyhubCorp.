@@ -29,6 +29,9 @@ import InventorySearch from "../../inventory/components/InventorySearch";
 import AddProductModal from "../../inventory/components/AddProductModal";
 import AddCategoryModal from "../components/AddCategoryModal";
 
+import { exportInventoryExcel } from "../../../utils/exportInventoryExcel";
+import { exportInventoryPdf } from "../../../utils/exportInventoryPdf";
+
 const StaffInventoryPage = () => {
   const navigate = useNavigate();
 
@@ -193,6 +196,20 @@ setTransactions(transactionsData);
     selectedStatus,
     selectedType,
   ]);
+
+  const handleExportExcel = () => {
+  exportInventoryExcel(
+    filteredProducts,
+    "Toy_Hub_Filtered_Inventory"
+  );
+};
+
+const handleExportPdf = () => {
+  exportInventoryPdf(
+    filteredProducts,
+    "Toy Hub Corporation - Inventory Report"
+  );
+};
 
   /* =========================================================
      STATS
@@ -465,6 +482,50 @@ transactions.forEach((transaction) => {
               </button>
             </div>
           </SectionCard>
+
+          <div className="flex flex-wrap gap-2">
+  <button
+    type="button"
+    onClick={handleExportExcel}
+    disabled={filteredProducts.length === 0}
+    className="
+      rounded-xl
+      border border-green-200
+      bg-green-50
+      px-4 py-2.5
+      text-sm font-semibold
+      text-green-700
+      hover:bg-green-100
+      disabled:cursor-not-allowed
+      disabled:opacity-40
+    "
+  >
+    Export Excel
+  </button>
+
+  <button
+    type="button"
+    onClick={handleExportPdf}
+    disabled={filteredProducts.length === 0}
+    className="
+      rounded-xl
+      border border-red-200
+      bg-red-50
+      px-4 py-2.5
+      text-sm font-semibold
+      text-red-700
+      hover:bg-red-100
+      disabled:cursor-not-allowed
+      disabled:opacity-40
+    "
+  >
+    Export PDF
+  </button>
+
+  <span className="self-center text-xs text-slate-500">
+    {filteredProducts.length} products to export
+  </span>
+</div>
 
           {/* =====================================================
               FILTER PANEL

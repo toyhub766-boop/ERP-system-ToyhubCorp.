@@ -1,14 +1,31 @@
+
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
-const formatDate = (date: any) => {
+type AnyRecord = Record<string, any>;
+
+const NAVY: [number, number, number] = [23, 43, 107];
+const BLACK: [number, number, number] = [35, 35, 35];
+const GREY: [number, number, number] = [105, 105, 105];
+const BORDER: [number, number, number] = [145, 145, 145];
+
+const getValue = (...values: any[]): string => {
+  const found = values.find(
+    (item) =>
+      item !== undefined &&
+      item !== null &&
+      String(item).trim() !== ""
+  );
+
+  return found === undefined ? "-" : String(found);
+};
+
+const formatDate = (date: any): string => {
   if (!date) return "-";
 
   const parsed = new Date(date);
 
-  if (Number.isNaN(parsed.getTime())) {
-    return "-";
-  }
+  if (Number.isNaN(parsed.getTime())) return "-";
 
   return parsed.toLocaleDateString("en-IN", {
     day: "2-digit",
@@ -17,47 +34,136 @@ const formatDate = (date: any) => {
   });
 };
 
-const getProductName = (item: any) => {
-  return (
-    item?.product?.name ||
-    item?.product?.sku ||
-    "-"
-  );
-};
-
-const getProductSku = (item: any) => {
-  return item?.product?.sku || "-";
-};
-
-const getBOMName = (item: any) => {
-  return (
-    item?.bom?.finishedProduct?.name ||
-    item?.bom?.name ||
-    "Assigned BOM"
-  );
-};
-
-const getItemStatus = (item: any) => {
-  if (item?.completed) {
-    return "Completed";
+const formatNumber = (number: any): string => {
+  if (number === undefined || number === null || number === "") {
+    return "-";
   }
 
-  if (
-    item?.checklist?.preparing?.length > 0 ||
-    item?.checklist?.leaving?.length > 0
-  ) {
-    return "In Progress";
+  const parsed = Number(number);
+
+  return Number.isFinite(parsed)
+    ? parsed.toLocaleString("en-IN")
+    : String(number);
+};
+
+const getProductName = (item: AnyRecord): string =>
+  getValue(
+    item?.catalogueProduct?.name,
+    item?.product?.name,
+    item?.name,
+    item?.productName,
+    item?.product?.sku
+  );
+
+const getProductCode = (item: AnyRecord): string =>
+  getValue(
+    item?.catalogueProduct?.modelNumber,
+    item?.product?.sku,
+    item?.modelNumber,
+    item?.sku
+  );
+
+const getMarka = (item: AnyRecord): string =>
+  getValue(
+    item?.marka,
+    item?.catalogueProduct?.marka,
+    item?.product?.marka
+  );
+
+const getUnit = (item: AnyRecord): string =>
+  getValue(
+    item?.catalogueProduct?.unit,
+    item?.product?.unit,
+    item?.unit
+  );
+
+const getDispatchQuantity = (item: AnyRecord): number => {
+  if (item?.readyForDispatchQuantity !== undefined) {
+    return Number(item.readyForDispatchQuantity) || 0;
   }
 
-  return "Pending";
+  if (item?.readyForDispatch === true) {
+    return Number(item?.actualQuantity ?? item?.quantity) || 0;
+  }
+
+  return 0;
+};
+
+const getClientName = (client: AnyRecord): string =>
+  getValue(
+    client?.name,
+    client?.companyName,
+    client?.firmName,
+    client?.billingName
+  );
+
+const getClientAddress = (client: AnyRecord): string =>
+  [
+    client?.address,
+    client?.city,
+    client?.state,
+    client?.pincode,
+  ]
+    .filter(Boolean)
+    .join(", ") || "-";
+
+const getStation = (client: AnyRecord): string =>
+  getValue(
+    client?.customerDetails?.station,
+    client?.station
+  );
+
+const getTransport = (
+  production: AnyRecord,
+  client: AnyRecord
+): string =>
+  getValue(
+    production?.transport,
+    client?.transportName
+  );
+
+const drawLabelValue = (
+  doc: jsPDF,
+  label: string,
+  content: string,
+  x: number,
+  y: number,
+  width: number
+) => {
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6.5);
+  doc.setTextColor(...GREY);
+  doc.text(label.toUpperCase(), x, y);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.5);
+  doc.setTextColor(...BLACK);
+
+  const lines = doc.splitTextToSize(content, width);
+  doc.text(lines, x, y + 4);
+};
+
+const drawSectionHeading = (
+  doc: jsPDF,
+  title: string,
+  y: number
+) => {
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8);
+  doc.setTextColor(...BLACK);
+  doc.text(title.toUpperCase(), 14, y);
+
+  doc.setDrawColor(...BORDER);
+  doc.setLineWidth(0.2);
+  doc.line(14, y + 1.5, 196, y + 1.5);
+
+  return y + 7;
 };
 
 export const exportProductionReceiptPdf = (
-  production: any
+  production: AnyRecord
 ) => {
-  if (!production) {
-    return;
-  }
+  if (!production) return;
 
   const doc = new jsPDF({
     orientation: "portrait",
@@ -65,623 +171,476 @@ export const exportProductionReceiptPdf = (
     format: "a4",
   });
 
-  /*
-  |--------------------------------------------------------------------------
-  | HEADER
-  |--------------------------------------------------------------------------
-  */
+  const client = production.client ?? {};
 
-  doc.setTextColor(23, 43, 107);
+  const items: AnyRecord[] = Array.isArray(production.items)
+    ? production.items
+    : [];
+
+  const pageHeight = doc.internal.pageSize.getHeight();
+
+  const orderNumber = getValue(
+    production.orderNumber,
+    production._id
+  );
+
+  /*
+   * COMPANY HEADER
+   */
+
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(20);
+  doc.setFontSize(16);
+  doc.setTextColor(...NAVY);
 
-  doc.text(
-    "TOY HUB CORPORATION",
-    14,
-    16
-  );
+  doc.text("TOY HUB CORPORATION", 14, 16);
 
-  doc.setFontSize(8);
   doc.setFont("helvetica", "normal");
-  doc.setTextColor(100, 100, 100);
+  doc.setFontSize(6.5);
+  doc.setTextColor(...GREY);
 
-  doc.text(
-    "Production Order Acknowledgement",
-    14,
-    22
-  );
-
-  doc.text(
-    `Generated on ${new Date().toLocaleString(
-      "en-IN"
-    )}`,
-    14,
-    27
-  );
-
-  /*
-  |--------------------------------------------------------------------------
-  | ORDER SUMMARY
-  |--------------------------------------------------------------------------
-  */
-
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(225, 228, 235);
-
-  doc.roundedRect(
-    14,
-    34,
-    182,
-    39,
-    3,
-    3,
-    "FD"
-  );
+  doc.text("PRODUCTION & SUPPLY", 14, 21);
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
-  doc.setTextColor(30, 40, 60);
+  doc.setTextColor(...BLACK);
 
-  doc.text(
-    production.orderNumber || "-",
-    19,
-    42
-  );
+  doc.text("PRODUCTION RECEIPT", 196, 15, {
+    align: "right",
+  });
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(90, 90, 90);
+  doc.setFontSize(6.5);
+  doc.setTextColor(...GREY);
 
-  doc.text(
-    "Created Date",
-    19,
-    50
+  doc.text("ORIGINAL", 196, 20, {
+    align: "right",
+  });
+
+  doc.setDrawColor(...NAVY);
+  doc.setLineWidth(0.7);
+  doc.line(14, 25, 196, 25);
+
+  /*
+   * DOCUMENT PARTICULARS
+   */
+
+  let y = 30;
+
+  doc.setDrawColor(...BORDER);
+  doc.setLineWidth(0.2);
+  doc.rect(14, y, 182, 23);
+
+  doc.setFillColor(245, 246, 249);
+  doc.rect(14, y, 182, 6, "F");
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(6.5);
+  doc.setTextColor(...BLACK);
+
+  doc.text("DOCUMENT PARTICULARS", 18, y + 4.2);
+
+  drawLabelValue(
+    doc,
+    "Receipt / Order No.",
+    orderNumber,
+    18,
+    y + 10,
+    48
   );
 
-  doc.text(
+  drawLabelValue(
+    doc,
+    "Order Date",
+    formatDate(production.createdAt),
+    78,
+    y + 10,
+    38
+  );
+
+  drawLabelValue(
+    doc,
     "Target Date",
-    72,
-    50
+    formatDate(production.targetDate),
+    126,
+    y + 10,
+    35
   );
 
-  doc.text(
+  drawLabelValue(
+    doc,
     "Status",
-    125,
-    50
+    getValue(production.status),
+    166,
+    y + 10,
+    26
   );
 
-  doc.text(
-    "Production Team",
-    19,
-    62
-  );
-
-  doc.text(
-    "Transport",
-    72,
-    62
-  );
-
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(40, 40, 40);
-
-  doc.text(
-    formatDate(
-      production.createdAt
-    ),
-    19,
-    56
-  );
-
-  doc.text(
-    formatDate(
-      production.targetDate
-    ),
-    72,
-    56
-  );
-
-  doc.text(
-    production.status || "-",
-    125,
-    56
-  );
-
-  doc.text(
-    production.team || "Unassigned",
-    19,
-    68
-  );
-
-  doc.text(
-    production.transport || "-",
-    72,
-    68
-  );
+  y += 27;
 
   /*
-  |--------------------------------------------------------------------------
-  | CLIENT
-  |--------------------------------------------------------------------------
-  */
+   * BUYER / CONSIGNEE DETAILS
+   */
 
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.setTextColor(30, 40, 60);
-
-  doc.text(
-    "Client Information",
-    14,
-    84
+  y = drawSectionHeading(
+    doc,
+    "Buyer / Consignee Details",
+    y
   );
 
-  doc.setDrawColor(225, 228, 235);
+  doc.setDrawColor(...BORDER);
+  doc.rect(14, y - 2, 182, 29);
 
-  doc.line(
-    14,
-    87,
-    196,
-    87
+  drawLabelValue(
+    doc,
+    "Party Name",
+    getClientName(client),
+    18,
+    y + 3,
+    85
   );
 
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(90, 90, 90);
-
-  doc.text(
-    "Client",
-    14,
-    95
-  );
-
-  doc.text(
+  drawLabelValue(
+    doc,
     "Contact Person",
-    75,
-    95
+    getValue(client.contactPerson),
+    112,
+    y + 3,
+    78
   );
 
-  doc.text(
+  drawLabelValue(
+    doc,
+    "Address",
+    getClientAddress(client),
+    18,
+    y + 15,
+    90
+  );
+
+  drawLabelValue(
+    doc,
     "Phone",
-    140,
-    95
+    getValue(client.phone, client.mobile),
+    112,
+    y + 15,
+    35
   );
 
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(40, 40, 40);
-
-  doc.text(
-    production.client?.name || "-",
-    14,
-    101
+  drawLabelValue(
+    doc,
+    "Station",
+    getStation(client),
+    153,
+    y + 15,
+    38
   );
 
-  doc.text(
-    production.client?.contactPerson ||
-      "-",
-    75,
-    101
-  );
-
-  doc.text(
-    production.client?.phone || "-",
-    140,
-    101
-  );
+  y += 31;
 
   /*
-  |--------------------------------------------------------------------------
-  | PRODUCTS
-  |--------------------------------------------------------------------------
-  */
+   * DISPATCH PARTICULARS
+   */
 
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-
-  doc.text(
-    "Production Items",
-    14,
-    114
+  y = drawSectionHeading(
+    doc,
+    "Dispatch Particulars",
+    y
   );
 
-  const items =
-    production.items || [];
+  doc.setDrawColor(...BORDER);
+  doc.rect(14, y - 2, 182, 13);
 
-  const tableRows = items.map(
-    (item: any) => [
-      getProductName(item),
-      getProductSku(item),
-      getBOMName(item),
-      String(
-        item.quantity ?? "-"
-      ),
-      getItemStatus(item),
-      String(
-        item.actualQuantity ??
-          "-"
-      ),
-      item.readyForDispatch
-        ? "Yes"
-        : "No",
-    ]
+  drawLabelValue(
+    doc,
+    "Transport",
+    getTransport(production, client),
+    18,
+    y + 2,
+    70
+  );
+
+  drawLabelValue(
+    doc,
+    "Production Team",
+    getValue(production.team, production.assignedTeam),
+    105,
+    y + 2,
+    85
+  );
+
+  y += 17;
+
+  /*
+   * ITEM REGISTER
+   */
+
+  y = drawSectionHeading(
+    doc,
+    "Item Details",
+    y
+  );
+
+  const tableRows = items.map((item, index) => [
+    String(index + 1),
+    getProductName(item),
+    getProductCode(item),
+    getMarka(item),
+    formatNumber(item.quantity),
+    formatNumber(item.actualQuantity),
+    getUnit(item),
+    formatNumber(getDispatchQuantity(item)),
+  ]);
+
+  const totalOrderQty = items.reduce(
+    (sum, item) => sum + (Number(item.quantity) || 0),
+    0
+  );
+
+  const totalProducedQty = items.reduce(
+    (sum, item) => sum + (Number(item.actualQuantity) || 0),
+    0
+  );
+
+  const totalDispatchQty = items.reduce(
+    (sum, item) => sum + getDispatchQuantity(item),
+    0
   );
 
   autoTable(doc, {
-    startY: 118,
-
+    startY: y,
     margin: {
       left: 14,
       right: 14,
-      bottom: 20,
+      bottom: 25,
     },
 
-    head: [
-      [
-        "Product",
-        "SKU",
-        "BOM",
-        "Qty",
-        "Status",
-        "Actual",
-        "Dispatch",
-      ],
-    ],
+    head: [[
+      "S.No.",
+      "Description of Goods",
+      "Model No.",
+      "Marka",
+      "Order Qty",
+      "Produced",
+      "Unit",
+      "Dispatch Qty",
+    ]],
 
-    body: tableRows,
+    body: tableRows.length
+      ? tableRows
+      : [["1", "No items", "-", "-", "-", "-", "-", "-"]],
 
     theme: "grid",
 
     styles: {
-      fontSize: 7,
-      cellPadding: 2.5,
+      font: "helvetica",
+      fontSize: 6.5,
+      cellPadding: 2,
+      overflow: "linebreak",
       valign: "middle",
-
-      textColor: [
-        45,
-        55,
-        72,
-      ],
-
-      lineColor: [
-        225,
-        228,
-        235,
-      ],
-
-      lineWidth: 0.2,
+      textColor: BLACK,
+      lineColor: BORDER,
+      lineWidth: 0.15,
     },
 
     headStyles: {
-      fillColor: [
-        23,
-        43,
-        107,
-      ],
-
-      textColor: [
-        255,
-        255,
-        255,
-      ],
-
+      fillColor: NAVY,
+      textColor: [255, 255, 255],
       fontStyle: "bold",
-
       halign: "center",
       valign: "middle",
     },
 
     alternateRowStyles: {
-      fillColor: [
-        248,
-        250,
-        252,
-      ],
+      fillColor: [249, 249, 249],
     },
 
     columnStyles: {
-      0: {
-        cellWidth: 34,
-      },
-
-      1: {
-        cellWidth: 24,
-      },
-
-      2: {
-        cellWidth: 38,
-      },
-
-      3: {
-        cellWidth: 15,
-        halign: "center",
-      },
-
-      4: {
-        cellWidth: 25,
-        halign: "center",
-      },
-
-      5: {
-        cellWidth: 20,
-        halign: "center",
-      },
-
-      6: {
-        cellWidth: 22,
-        halign: "center",
-      },
+      0: { cellWidth: 10, halign: "center" },
+      1: { cellWidth: 39 },
+      2: { cellWidth: 24 },
+      3: { cellWidth: 20 },
+      4: { cellWidth: 21, halign: "right" },
+      5: { cellWidth: 21, halign: "right" },
+      6: { cellWidth: 15, halign: "center" },
+      7: { cellWidth: 32, halign: "right" },
     },
   });
 
   /*
-  |--------------------------------------------------------------------------
-  | CHECKLIST / PRODUCTION NOTES
-  |--------------------------------------------------------------------------
-  */
-
-  const finalY =
-    (doc as any).lastAutoTable?.finalY ||
-    125;
+   * QUANTITY SUMMARY
+   */
 
   let currentY =
-    finalY + 10;
+    ((doc as any).lastAutoTable?.finalY ?? y) + 3;
 
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.setTextColor(30, 40, 60);
-
-  doc.text(
-    "Production Notes",
-    14,
-    currentY
-  );
-
-  currentY += 7;
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(70, 70, 70);
-
-  const notes =
-    production.notes?.trim() ||
-    "No production notes.";
-
-  const noteLines =
-    doc.splitTextToSize(
-      notes,
-      178
-    );
-
-  doc.text(
-    noteLines,
-    14,
-    currentY
-  );
-
-  currentY +=
-    noteLines.length * 4 + 7;
-
-  /*
-  |--------------------------------------------------------------------------
-  | ITEM CHECKLIST
-  |--------------------------------------------------------------------------
-  */
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10);
-  doc.setTextColor(30, 40, 60);
-
-  doc.text(
-    "Production Checkpoints",
-    14,
-    currentY
-  );
-
-  currentY += 6;
-
-  items.forEach(
-    (item: any, index: number) => {
-      if (currentY > 255) {
-        doc.addPage();
-        currentY = 18;
-      }
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(8);
-
-      doc.text(
-        `${index + 1}. ${getProductName(
-          item
-        )}`,
-        14,
-        currentY
-      );
-
-      currentY += 4;
-
-      doc.setFont(
-        "helvetica",
-        "normal"
-      );
-
-      const preparing =
-        item.checklist?.preparing
-          ?.join(", ") ||
-        "None recorded";
-
-      const leaving =
-        item.checklist?.leaving
-          ?.join(", ") ||
-        "None recorded";
-
-      const reason =
-        item.checklist?.reason ||
-        "None recorded";
-
-      const checkpointText =
-        `Preparing: ${preparing} | Leaving: ${leaving} | Reason: ${reason}`;
-
-      const lines =
-        doc.splitTextToSize(
-          checkpointText,
-          178
-        );
-
-      doc.text(
-        lines,
-        18,
-        currentY
-      );
-
-      currentY +=
-        lines.length * 4 + 5;
-    }
-  );
-
-  /*
-  |--------------------------------------------------------------------------
-  | ACKNOWLEDGEMENT
-  |--------------------------------------------------------------------------
-  */
-
-  if (currentY > 240) {
+  if (currentY + 19 > pageHeight - 35) {
     doc.addPage();
     currentY = 20;
   }
 
-  currentY += 5;
+  doc.setDrawColor(...BORDER);
+  doc.setLineWidth(0.2);
+  doc.rect(14, currentY, 182, 17);
+
+  doc.setFillColor(245, 246, 249);
+  doc.rect(14, currentY, 182, 6, "F");
 
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
+  doc.setFontSize(6.5);
+  doc.setTextColor(...BLACK);
 
-  doc.text(
-    "Client Acknowledgement",
-    14,
-    currentY
+  doc.text("QUANTITY SUMMARY", 18, currentY + 4.2);
+
+  drawLabelValue(
+    doc,
+    "Total Order Qty",
+    formatNumber(totalOrderQty),
+    18,
+    currentY + 10,
+    42
   );
 
-  currentY += 8;
+  drawLabelValue(
+    doc,
+    "Total Produced",
+    formatNumber(totalProducedQty),
+    78,
+    currentY + 10,
+    42
+  );
 
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(80, 80, 80);
+  drawLabelValue(
+    doc,
+    "Total Dispatch Qty",
+    formatNumber(totalDispatchQty),
+    140,
+    currentY + 10,
+    48
+  );
 
-  const acknowledgement =
-    "The above production order and quantities have been reviewed and acknowledged.";
+  currentY += 19;
 
-  const acknowledgementLines =
-    doc.splitTextToSize(
-      acknowledgement,
+  /*
+   * REMARKS
+   */
+
+  const remarks = String(production.notes ?? "").trim();
+
+  if (remarks) {
+    currentY = drawSectionHeading(
+      doc,
+      "Remarks",
+      currentY
+    );
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.5);
+    doc.setTextColor(...BLACK);
+
+    const remarkLines = doc.splitTextToSize(
+      remarks,
       178
     );
 
-  doc.text(
-    acknowledgementLines,
-    14,
-    currentY
-  );
+    const remarkHeight = remarkLines.length * 3.5;
 
-  currentY +=
-    acknowledgementLines.length *
-      4 +
-    14;
+    if (currentY + remarkHeight > pageHeight - 35) {
+      doc.addPage();
+      currentY = 20;
+    }
 
-  doc.setDrawColor(
-    150,
-    150,
-    150
-  );
+    doc.text(remarkLines, 14, currentY);
 
-  doc.line(
-    14,
-    currentY,
-    75,
-    currentY
-  );
-
-  doc.line(
-    120,
-    currentY,
-    181,
-    currentY
-  );
-
-  doc.setFontSize(7);
-  doc.setTextColor(110, 110, 110);
-
-  doc.text(
-    "Client / Authorized Person",
-    14,
-    currentY + 5
-  );
-
-  doc.text(
-    "Date",
-    120,
-    currentY + 5
-  );
+    currentY += remarkHeight + 4;
+  }
 
   /*
-  |--------------------------------------------------------------------------
-  | FOOTER
-  |--------------------------------------------------------------------------
-  */
+   * DECLARATION & SIGNATURE
+   */
 
-  const pageCount =
-    doc.getNumberOfPages();
+  if (currentY + 34 > pageHeight - 28) {
+    doc.addPage();
+    currentY = 20;
+  }
 
-  for (
-    let page = 1;
-    page <= pageCount;
-    page++
-  ) {
+  currentY += 2;
+
+  doc.setDrawColor(...BORDER);
+  doc.setLineWidth(0.2);
+  doc.line(14, currentY, 196, currentY);
+
+  currentY += 6;
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7);
+  doc.setTextColor(...BLACK);
+
+  doc.text(
+    "The above particulars are recorded for verification and acknowledgement.",
+    14,
+    currentY
+  );
+
+  currentY += 19;
+
+  doc.setDrawColor(...BLACK);
+  doc.setLineWidth(0.25);
+
+  doc.line(18, currentY, 76, currentY);
+  doc.line(139, currentY, 194, currentY);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6.5);
+  doc.setTextColor(...GREY);
+
+  doc.text("Prepared / Authorized By", 18, currentY + 4);
+  doc.text("Receiver's Signature", 139, currentY + 4);
+
+  /*
+   * FOOTER
+   */
+
+  const pageCount = doc.getNumberOfPages();
+
+  for (let page = 1; page <= pageCount; page++) {
     doc.setPage(page);
 
-    doc.setFont(
-      "helvetica",
-      "normal"
-    );
+    doc.setDrawColor(...BORDER);
+    doc.setLineWidth(0.2);
+    doc.line(14, 284, 196, 284);
 
-    doc.setFontSize(7);
-    doc.setTextColor(
-      120,
-      120,
-      120
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(6.5);
+    doc.setTextColor(...GREY);
+
+    doc.text(
+      "TOY HUB CORPORATION",
+      14,
+      289
     );
 
     doc.text(
-      "Toy Hub Corporation • Production",
-      14,
-      289
+      `Document: ${orderNumber}`,
+      105,
+      289,
+      { align: "center" }
     );
 
     doc.text(
       `Page ${page} of ${pageCount}`,
       196,
       289,
-      {
-        align: "right",
-      }
+      { align: "right" }
     );
   }
 
   /*
-  |--------------------------------------------------------------------------
-  | SAVE
-  |--------------------------------------------------------------------------
-  */
+   * SAVE PDF
+   */
 
-  const safeFileName =
-    String(
-      production.orderNumber ||
-        "Production_Order"
-    )
-      .trim()
-      .replace(
-        /[^a-zA-Z0-9-_]+/g,
-        "_"
-      );
+  const safeFileName = orderNumber
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]+/g, "_");
 
-  doc.save(
-    `${safeFileName}_Receipt.pdf`
-  );
+  doc.save(`${safeFileName}_Production_Receipt.pdf`);
 };

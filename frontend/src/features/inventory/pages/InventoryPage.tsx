@@ -36,7 +36,7 @@ const InventoryPage = () => {
     useState<Product[]>([]);
 
   const [transactions, setTransactions] =
-  useState<any[]>([]);
+    useState<any[]>([]);
 
   const [, setLoading] =
     useState(true);
@@ -83,21 +83,21 @@ const InventoryPage = () => {
   const fetchData = async () => {
     try {
       const [
-  productsData,
-  categoriesData,
-  warehousesData,
-  transactionsData,
-] = await Promise.all([
-  getProducts(),
-  getCategories(),
-  getWarehouses(),
-  getTransactions(),
-]);
+        productsData,
+        categoriesData,
+        warehousesData,
+        transactionsData,
+      ] = await Promise.all([
+        getProducts(),
+        getCategories(),
+        getWarehouses(),
+        getTransactions(),
+      ]);
 
-setProducts(productsData);
-setCategories(categoriesData);
-setWarehouses(warehousesData);
-setTransactions(transactionsData);
+      setProducts(productsData);
+      setCategories(categoriesData);
+      setWarehouses(warehousesData);
+      setTransactions(transactionsData);
     } finally {
       setLoading(false);
     }
@@ -127,22 +127,22 @@ setTransactions(transactionsData);
       const matchesCategory =
         selectedCategory === "All" ||
         product.category.name ===
-          selectedCategory;
+        selectedCategory;
 
       const matchesStatus =
         selectedStatus === "All" ||
         product.status ===
-          selectedStatus;
+        selectedStatus;
 
       const matchesWarehouse =
         selectedWarehouse === "" ||
         product.warehouse._id ===
-          selectedWarehouse;
+        selectedWarehouse;
 
       const matchesType =
         selectedType === "All" ||
         product.type ===
-          selectedType;
+        selectedType;
 
       return (
         matchesSearch &&
@@ -155,44 +155,44 @@ setTransactions(transactionsData);
   );
 
   const handleExportExcel = () => {
-  exportInventoryExcel(
-    filteredProducts,
-    "Toy_Hub_Filtered_Inventory"
-  );
-};
+    exportInventoryExcel(
+      filteredProducts,
+      "Toy_Hub_Filtered_Inventory"
+    );
+  };
 
-const handleExportPdf = () => {
-  exportInventoryPdf(
-    filteredProducts,
-    "Toy Hub Corporation - Inventory Report"
-  );
-};
+  const handleExportPdf = () => {
+    exportInventoryPdf(
+      filteredProducts,
+      "Toy Hub Corporation - Inventory Report"
+    );
+  };
 
 
   const latestTransactionBySku = new Map<
-  string,
-  any
->();
+    string,
+    any
+  >();
 
-transactions.forEach((transaction) => {
-  const sku = transaction.product?.sku;
+  transactions.forEach((transaction) => {
+    const sku = transaction.product?.sku;
 
-  if (!sku) return;
+    if (!sku) return;
 
-  const existing =
-    latestTransactionBySku.get(sku);
+    const existing =
+      latestTransactionBySku.get(sku);
 
-  if (
-    !existing ||
-    new Date(transaction.createdAt) >
+    if (
+      !existing ||
+      new Date(transaction.createdAt) >
       new Date(existing.createdAt)
-  ) {
-    latestTransactionBySku.set(
-      sku,
-      transaction
-    );
-  }
-});
+    ) {
+      latestTransactionBySku.set(
+        sku,
+        transaction
+      );
+    }
+  });
 
   /* ============================================================
      RENDER
@@ -300,19 +300,19 @@ transactions.forEach((transaction) => {
     SEARCH + COLLAPSIBLE FILTERS
 ===================================================== */}
 
-<section className="space-y-3">
+        <section className="space-y-3">
 
-  <InventorySearch
-    value={search}
-    onChange={setSearch}
-  />
+          <InventorySearch
+            value={search}
+            onChange={setSearch}
+          />
 
-  <button
-    type="button"
-    onClick={() => setShowFilters((current) => !current)}
-    aria-expanded={showFilters}
-    aria-controls="admin-inventory-filters"
-    className="
+          <button
+            type="button"
+            onClick={() => setShowFilters((current) => !current)}
+            aria-expanded={showFilters}
+            aria-controls="admin-inventory-filters"
+            className="
       flex
       min-h-11
       w-full
@@ -332,48 +332,48 @@ transactions.forEach((transaction) => {
       hover:bg-slate-50
       active:scale-[0.99]
     "
-  >
-    <span className="flex items-center gap-2">
-      <span className="text-[#17357A]">☷</span>
-      Filters
-    </span>
+          >
+            <span className="flex items-center gap-2">
+              <span className="text-[#17357A]">☷</span>
+              Filters
+            </span>
 
-    <span className="flex items-center gap-2">
-      {(selectedCategory !== "All" ||
-        selectedStatus !== "All" ||
-        selectedWarehouse !== "" ||
-        selectedType !== "All") && (
-        <span className="
+            <span className="flex items-center gap-2">
+              {(selectedCategory !== "All" ||
+                selectedStatus !== "All" ||
+                selectedWarehouse !== "" ||
+                selectedType !== "All") && (
+                  <span className="
           h-2
           w-2
           rounded-full
           bg-[#17357A]
         " />
-      )}
+                )}
 
-      <span className="text-xs text-slate-400">
-        {showFilters ? "Hide" : "Show"}
-      </span>
+              <span className="text-xs text-slate-400">
+                {showFilters ? "Hide" : "Show"}
+              </span>
 
-      <span
-        className={`
+              <span
+                className={`
           text-slate-500
           transition-transform
           duration-200
           ${showFilters ? "rotate-180" : ""}
         `}
-      >
-        ▼
-      </span>
-    </span>
-  </button>
+              >
+                ▼
+              </span>
+            </span>
+          </button>
 
-  <div className="flex flex-wrap gap-2">
-  <button
-    type="button"
-    onClick={handleExportExcel}
-    disabled={filteredProducts.length === 0}
-    className="
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleExportExcel}
+              disabled={filteredProducts.length === 0}
+              className="
       rounded-xl
       border border-green-200
       bg-green-50
@@ -384,15 +384,15 @@ transactions.forEach((transaction) => {
       disabled:cursor-not-allowed
       disabled:opacity-40
     "
-  >
-    Export Excel
-  </button>
+            >
+              Export Excel
+            </button>
 
-  <button
-    type="button"
-    onClick={handleExportPdf}
-    disabled={filteredProducts.length === 0}
-    className="
+            <button
+              type="button"
+              onClick={handleExportPdf}
+              disabled={filteredProducts.length === 0}
+              className="
       rounded-xl
       border border-red-200
       bg-red-50
@@ -403,36 +403,36 @@ transactions.forEach((transaction) => {
       disabled:cursor-not-allowed
       disabled:opacity-40
     "
-  >
-    Export PDF
-  </button>
+            >
+              Export PDF
+            </button>
 
-  <span className="self-center text-xs text-slate-500">
-    {filteredProducts.length} products to export
-  </span>
-</div>
+            <span className="self-center text-xs text-slate-500">
+              {filteredProducts.length} products to export
+            </span>
+          </div>
 
-  {showFilters && (
-    <div
-      id="admin-inventory-filters"
-      className="animate-in fade-in slide-in-from-top-2 duration-200"
-    >
-      <InventoryFilters
-        categories={categories.map((c) => c.name)}
-        warehouses={warehouses}
-        selectedCategory={selectedCategory}
-        selectedStatus={selectedStatus}
-        selectedWarehouse={selectedWarehouse}
-        selectedType={selectedType}
-        onCategoryChange={setSelectedCategory}
-        onStatusChange={setSelectedStatus}
-        onWarehouseChange={setSelectedWarehouse}
-        onTypeChange={setSelectedType}
-      />
-    </div>
-  )}
+          {showFilters && (
+            <div
+              id="admin-inventory-filters"
+              className="animate-in fade-in slide-in-from-top-2 duration-200"
+            >
+              <InventoryFilters
+                categories={categories.map((c) => c.name)}
+                warehouses={warehouses}
+                selectedCategory={selectedCategory}
+                selectedStatus={selectedStatus}
+                selectedWarehouse={selectedWarehouse}
+                selectedType={selectedType}
+                onCategoryChange={setSelectedCategory}
+                onStatusChange={setSelectedStatus}
+                onWarehouseChange={setSelectedWarehouse}
+                onTypeChange={setSelectedType}
+              />
+            </div>
+          )}
 
-</section>
+        </section>
 
         {/* =====================================================
             PRODUCTS
@@ -481,7 +481,7 @@ transactions.forEach((transaction) => {
                 {filteredProducts.length}{" "}
                 product
                 {filteredProducts.length !==
-                1
+                  1
                   ? "s"
                   : ""}{" "}
                 found
@@ -491,27 +491,29 @@ transactions.forEach((transaction) => {
 
           {/* PRODUCT LIST */}
 
+
           <div
             className="
-              mx-auto
-              w-full
-              max-w-[1100px]
-              space-y-4
-              sm:space-y-5
-            "
+    grid
+    grid-cols-1
+    gap-4
+    md:grid-cols-2
+    2xl:grid-cols-3
+  "
           >
+
             {filteredProducts.length >
-            0 ? (
+              0 ? (
               filteredProducts.map(
                 (product) => (
                   <InventoryCard
-  key={product._id}
-  product={product}
-  lastUpdated={
-    latestTransactionBySku.get(
-      product.sku
-    )?.createdAt
-  }
+                    key={product._id}
+                    product={product}
+                    lastUpdated={
+                      latestTransactionBySku.get(
+                        product.sku
+                      )?.createdAt
+                    }
                     onView={(id) =>
                       navigate(
                         `/inventory/${id}`

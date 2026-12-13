@@ -168,49 +168,77 @@ const Catalogue = () => {
       ];
     }, [catalogues]);
 
+  const [sortOrder, setSortOrder] = useState<
+    "price-asc" | "price-desc" | "name-asc" | "name-desc"
+  >("name-asc");
+
+  const [exportPercentage, setExportPercentage] = useState("0");
+  const [exportCover, setExportCover] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem("toyhub-catalogue-cover");
+    } catch {
+      return null;
+    }
+  });
+
+  const [exportCoverName, setExportCoverName] = useState(
+    () => localStorage.getItem("toyhub-catalogue-cover-name") || ""
+  );
+
+  const [showExportSettings, setShowExportSettings] = useState(false);
+
+
+  useEffect(() => {
+    try {
+      if (exportCover) {
+        localStorage.setItem("toyhub-catalogue-cover", exportCover);
+        localStorage.setItem("toyhub-catalogue-cover-name", exportCoverName);
+      } else {
+        localStorage.removeItem("toyhub-catalogue-cover");
+        localStorage.removeItem("toyhub-catalogue-cover-name");
+      }
+    } catch (error) {
+      console.error("Failed to save catalogue cover:", error);
+      window.alert("Unable to save cover. Try a smaller image.");
+    }
+  }, [exportCover, exportCoverName]);
   // =========================================================
   // FILTERED PRODUCTS
   // =========================================================
 
-  const filteredCatalogues =
-    useMemo(() => {
-      const query =
-        search
-          .trim()
-          .toLowerCase();
+  const filteredCatalogues = useMemo(() => {
+    const query = search.trim().toLowerCase();
 
-      return catalogues.filter(
-        (item) => {
-          const matchesSearch =
-            !query ||
-            item.name
-              ?.toLowerCase()
-              .includes(query) ||
-            item.description
-              ?.toLowerCase()
-              .includes(query) ||
-            item.category
-              ?.toLowerCase()
-              .includes(query);
+    const filtered = catalogues.filter((item) => {
+      const matchesSearch =
+        !query ||
+        item.name?.toLowerCase().includes(query) ||
+        item.description?.toLowerCase().includes(query) ||
+        item.category?.toLowerCase().includes(query);
 
-          const matchesCategory =
-            categoryFilter ===
-              "All" ||
-            item.category ===
-              categoryFilter;
+      const matchesCategory =
+        categoryFilter === "All" ||
+        item.category === categoryFilter;
 
-          return (
-            matchesSearch &&
-            matchesCategory
-          );
-        }
-      );
-    }, [
-      catalogues,
-      search,
-      categoryFilter,
-    ]);
+      return matchesSearch && matchesCategory;
+    });
 
+    return [...filtered].sort((a, b) => {
+      if (sortOrder === "price-asc") {
+        return (a.price ?? 0) - (b.price ?? 0);
+      }
+
+      if (sortOrder === "price-desc") {
+        return (b.price ?? 0) - (a.price ?? 0);
+      }
+
+      const comparison = a.name.localeCompare(b.name, undefined, {
+        sensitivity: "base",
+      });
+
+      return sortOrder === "name-desc" ? -comparison : comparison;
+    });
+  }, [catalogues, search, categoryFilter, sortOrder]);
   // =========================================================
   // ADD
   // =========================================================
@@ -277,7 +305,7 @@ const Catalogue = () => {
       console.error("Failed to increase catalogue price:", error);
       window.alert(
         error?.response?.data?.message ||
-          "Failed to increase catalogue price."
+        "Failed to increase catalogue price."
       );
     }
   };
@@ -312,7 +340,7 @@ const Catalogue = () => {
 
       window.alert(
         error?.response?.data?.message ||
-          "Failed to delete catalogue product."
+        "Failed to delete catalogue product."
       );
     }
   };
@@ -497,7 +525,7 @@ const Catalogue = () => {
     ) {
       const last =
         lines[
-          lines.length - 1
+        lines.length - 1
         ];
 
       if (
@@ -516,8 +544,8 @@ const Catalogue = () => {
           lineText,
           x,
           y +
-            index *
-              lineHeight
+          index *
+          lineHeight
         );
       }
     );
@@ -525,7 +553,7 @@ const Catalogue = () => {
     return (
       y +
       lines.length *
-        lineHeight
+      lineHeight
     );
   };
 
@@ -537,7 +565,8 @@ const Catalogue = () => {
     async (
       products: CatalogueProduct[],
       pageIndex: number,
-      totalPages: number
+      totalPages: number,
+      percentage = 0
     ) => {
       // A4 at 96 DPI-ish
       const width = 794;
@@ -631,8 +660,7 @@ const Catalogue = () => {
       );
 
       ctx.fillText(
-        `Page ${
-          pageIndex + 1
+        `Page ${pageIndex + 1
         } of ${totalPages}`,
         width - 52,
         70
@@ -665,16 +693,15 @@ const Catalogue = () => {
 
       const filterText =
         categoryFilter ===
-        "All"
+          "All"
           ? "All categories"
           : `Category: ${categoryFilter}`;
 
       ctx.fillText(
-        `${filterText} • ${products.length} product${
-          products.length ===
+        `${filterText} • ${products.length} product${products.length ===
           1
-            ? ""
-            : "s"
+          ? ""
+          : "s"
         }`,
         52,
         183
@@ -706,11 +733,11 @@ const Catalogue = () => {
       const pageProducts =
         products.slice(
           pageIndex *
-            rowsPerPage *
-            columns,
+          rowsPerPage *
+          columns,
           (pageIndex + 1) *
-            rowsPerPage *
-            columns
+          rowsPerPage *
+          columns
         );
 
       for (
@@ -731,12 +758,12 @@ const Catalogue = () => {
         const x =
           marginX +
           column *
-            (cardWidth + gap);
+          (cardWidth + gap);
 
         const y =
           topY +
           row *
-            (cardHeight + gap);
+          (cardHeight + gap);
 
         // Card
         ctx.fillStyle =
@@ -808,13 +835,13 @@ const Catalogue = () => {
         ctx.moveTo(
           x,
           y +
-            imageHeight
+          imageHeight
         );
 
         ctx.lineTo(
           x + cardWidth,
           y +
-            imageHeight
+          imageHeight
         );
 
         ctx.stroke();
@@ -855,7 +882,7 @@ const Catalogue = () => {
           drawWrappedText(
             ctx,
             product.name ||
-              "Untitled Product",
+            "Untitled Product",
             x + 18,
             textY,
             cardWidth - 36,
@@ -888,12 +915,15 @@ const Catalogue = () => {
         }
 
         // Price
-        const price =
-          formatPrice(
-            product.price,
-            product.unit
-          );
+        // Price — export-only increment
+        const exportPrice =
+          product.price === undefined || product.price === null
+            ? undefined
+            : Number(
+              (product.price * (1 + percentage / 100)).toFixed(2)
+            );
 
+        const price = formatPrice(exportPrice, product.unit);
         if (price) {
           ctx.fillStyle =
             "#17357A";
@@ -905,8 +935,8 @@ const Catalogue = () => {
             price,
             x + 18,
             y +
-              cardHeight -
-              20
+            cardHeight -
+            20
           );
         }
       }
@@ -932,7 +962,7 @@ const Catalogue = () => {
 
   // =========================================================
   // EXPORT PNG
-  // =========================================================
+  // =========================================================7
 
   const handleExportPng =
     async () => {
@@ -949,6 +979,12 @@ const Catalogue = () => {
       try {
         setExporting(true);
         setShowExportMenu(false);
+        const percentage = Number(exportPercentage || 0);
+
+        if (!Number.isFinite(percentage) || percentage < 0) {
+          window.alert("Enter a valid export percentage (0 or greater).");
+          return;
+        }
 
         const productsPerPage =
           4;
@@ -956,7 +992,7 @@ const Catalogue = () => {
         const totalPages =
           Math.ceil(
             filteredCatalogues.length /
-              productsPerPage
+            productsPerPage
           );
 
         for (
@@ -964,13 +1000,12 @@ const Catalogue = () => {
           page < totalPages;
           page++
         ) {
-          const canvas =
-            await buildCataloguePage(
-              filteredCatalogues,
-              page,
-              totalPages
-            );
-
+          const canvas = await buildCataloguePage(
+  filteredCatalogues,
+  page,
+  totalPages,
+  percentage
+);
           const link =
             document.createElement(
               "a"
@@ -979,9 +1014,8 @@ const Catalogue = () => {
           link.download =
             totalPages === 1
               ? "toyhub-catalogue.png"
-              : `toyhub-catalogue-page-${
-                  page + 1
-                }.png`;
+              : `toyhub-catalogue-page-${page + 1
+              }.png`;
 
           link.href =
             canvas.toDataURL(
@@ -1033,13 +1067,20 @@ const Catalogue = () => {
         setExporting(true);
         setShowExportMenu(false);
 
+        const percentage = Number(exportPercentage || 0);
+
+        if (!Number.isFinite(percentage) || percentage < 0) {
+          window.alert("Enter a valid export percentage (0 or greater).");
+          return;
+        }
+
         const productsPerPage =
           4;
 
         const totalPages =
           Math.ceil(
             filteredCatalogues.length /
-              productsPerPage
+            productsPerPage
           );
 
         const pdf =
@@ -1050,17 +1091,25 @@ const Catalogue = () => {
             format: "a4",
           });
 
+        if (exportCover) {
+          const coverType = exportCover.startsWith("data:image/jpeg")
+            ? "JPEG"
+            : "PNG";
+
+          pdf.addImage(exportCover, coverType, 0, 0, 210, 297);
+        }
+
         for (
           let page = 0;
           page < totalPages;
           page++
         ) {
-          const canvas =
-            await buildCataloguePage(
-              filteredCatalogues,
-              page,
-              totalPages
-            );
+          const canvas = await buildCataloguePage(
+            filteredCatalogues,
+            page,
+            totalPages,
+            percentage
+          );
 
           const image =
             canvas.toDataURL(
@@ -1068,7 +1117,7 @@ const Catalogue = () => {
               1
             );
 
-          if (page > 0) {
+          if (page > 0 || exportCover) {
             pdf.addPage(
               "a4",
               "portrait"
@@ -1087,14 +1136,14 @@ const Catalogue = () => {
 
         const suffix =
           categoryFilter ===
-          "All"
+            "All"
             ? "all"
             : categoryFilter
-                .replace(
-                  /\s+/g,
-                  "-"
-                )
-                .toLowerCase();
+              .replace(
+                /\s+/g,
+                "-"
+              )
+              .toLowerCase();
 
         pdf.save(
           `toyhub-catalogue-${suffix}.pdf`
@@ -1510,8 +1559,122 @@ const Catalogue = () => {
               )
             )}
           </select>
+
+          <select
+            value={sortOrder}
+            onChange={(event) =>
+              setSortOrder(event.target.value as typeof sortOrder)
+            }
+            className="h-11 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 outline-none focus:border-[#17357A] sm:w-56"
+          >
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="name-asc">Name: A to Z</option>
+            <option value="name-desc">Name: Z to A</option>
+          </select>
         </div>
 
+        <div className="mt-4 border-t border-slate-100 pt-3">
+  <button
+    type="button"
+    onClick={() => setShowExportSettings((prev) => !prev)}
+    className="flex w-full items-center justify-between py-2 text-sm font-semibold text-slate-700"
+  >
+    <span>Export Settings</span>
+
+    <span className="text-xs text-slate-400">
+      {showExportSettings ? "Hide −" : "Customize +"}
+    </span>
+  </button>
+
+  {showExportSettings && (
+    <div className="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2">
+
+      {/* CUSTOM PRICE INCREMENT */}
+      <label>
+        <span className="mb-1.5 block text-xs font-semibold text-slate-600">
+          Export price increment (%)
+        </span>
+
+        <input
+          type="number"
+          min="0"
+          step="0.01"
+          value={exportPercentage}
+          onChange={(event) =>
+            setExportPercentage(event.target.value)
+          }
+          className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm"
+        />
+
+        <span className="mt-1 block text-[11px] text-slate-400">
+          Only exported prices change. Original prices remain unchanged.
+        </span>
+      </label>
+
+      {/* CUSTOM FRONT PAGE */}
+      <div>
+        <label className="mb-1.5 block text-xs font-semibold text-slate-600">
+          Custom catalogue front page (optional)
+        </label>
+
+        <input
+          type="file"
+          accept="image/png,image/jpeg"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+
+            if (!file) return;
+
+            if (file.size > 3 * 1024 * 1024) {
+              window.alert("Cover image must be 3 MB or smaller.");
+              event.target.value = "";
+              return;
+            }
+
+            const reader = new FileReader();
+
+            reader.onload = () => {
+              if (typeof reader.result === "string") {
+                setExportCover(reader.result);
+                setExportCoverName(file.name);
+              }
+            };
+
+            reader.readAsDataURL(file);
+          }}
+          className="block w-full rounded-xl border border-slate-200 p-2 text-xs"
+        />
+
+        {exportCover && (
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <span className="truncate text-xs text-green-700">
+              Cover saved: {exportCoverName}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => {
+                setExportCover(null);
+                setExportCoverName("");
+              }}
+              className="shrink-0 text-xs font-semibold text-red-600 hover:underline"
+            >
+              Remove Cover
+            </button>
+          </div>
+        )}
+
+        {!exportCover && (
+          <p className="mt-1 text-[11px] text-slate-400">
+            No custom cover selected. Default catalogue page will be used.
+          </p>
+        )}
+      </div>
+
+    </div>
+  )}
+</div>
         <div
           className="
             mt-3
@@ -1542,25 +1705,25 @@ const Catalogue = () => {
 
           {(search ||
             categoryFilter !==
-              "All") && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearch("");
-                setCategoryFilter(
-                  "All"
-                );
-              }}
-              className="
+            "All") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setCategoryFilter(
+                    "All"
+                  );
+                }}
+                className="
                 text-xs
                 font-semibold
                 text-[#17357A]
                 hover:underline
               "
-            >
-              Clear filters
-            </button>
-          )}
+              >
+                Clear filters
+              </button>
+            )}
         </div>
       </div>
 
@@ -1657,7 +1820,7 @@ const Catalogue = () => {
 
           {!search &&
             categoryFilter ===
-              "All" && (
+            "All" && (
               <button
                 type="button"
                 onClick={handleAdd}

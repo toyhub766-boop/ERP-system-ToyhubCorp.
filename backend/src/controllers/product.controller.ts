@@ -119,16 +119,20 @@ export const updateProduct = async (
       Number(req.body.minimumStock)
     );
 
-    const updateData: any = {
-      ...req.body,
-      status,
-    };
+    
+const { image: _ignoredImage, ...bodyData } = req.body;
 
-    const file = (req as any).file;
+const updateData: any = {
+  ...bodyData,
+  status,
+};
 
-    if (file) {
-      updateData.image = file.path;
-    }
+const file = (req as any).file;
+
+if (file) {
+  updateData.image = file.path;
+}
+
 
     const product =
       await Product.findByIdAndUpdate(

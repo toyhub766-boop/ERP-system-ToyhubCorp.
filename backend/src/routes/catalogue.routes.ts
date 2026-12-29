@@ -14,10 +14,21 @@ import {
   increaseCataloguePrice,
 } from "../controllers/catalogue.controller";
 
-import catalogueUpload from "../middlewares/catalogueUpload";
+import createFirebaseUpload from "../middlewares/firebaseUpload.middleware";
 import authMiddleware from "../middlewares/auth.middleware";
 
 const router = Router();
+
+const catalogueUpload = createFirebaseUpload({
+  folder: "toyhub/catalogue",
+  visibility: "public",
+  maxImageSizeMB: 5,
+  allowedMimeTypes: [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+  ],
+});
 
 // ============================================================
 // GET ALL

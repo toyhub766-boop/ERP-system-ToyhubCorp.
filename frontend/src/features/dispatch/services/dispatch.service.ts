@@ -39,3 +39,42 @@ export const getDispatchesByProductionItem = async (
   );
   return response.data;
 };
+
+
+export const uploadDispatchCartonPhotos = async (files: File[]) => {
+  const formData = new FormData();
+
+  files.forEach((file) => {
+    formData.append("photos", file);
+  });
+
+  const response = await api.post(
+    "/dispatch/upload-carton-photos",
+    formData,
+  );
+
+  return response.data.paths as string[];
+};
+
+export const uploadDispatchChallanPhoto = async (file: File) => {
+  const formData = new FormData();
+  formData.append("photo", file);
+
+  const response = await api.post(
+    "/dispatch/upload-challan-photo",
+    formData,
+  );
+
+  return response.data.path as string;
+};
+
+
+export const getDispatchFile = async (storagePath: string) => {
+  const response = await api.get("/dispatch/file", {
+    params: { path: storagePath },
+    responseType: "blob",
+  });
+
+  return URL.createObjectURL(response.data);
+};
+

@@ -39,3 +39,7 @@ android/local.properties
 # Generated APKs
 *.apk
 node_modules
+
+#firebase 
+credentials/
+.env

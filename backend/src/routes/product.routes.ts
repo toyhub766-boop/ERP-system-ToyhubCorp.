@@ -1,8 +1,10 @@
+
 import { Router } from "express";
 
 import authMiddleware from "../middlewares/auth.middleware";
 import roleMiddleware from "../middlewares/role.middleware";
-import upload from "../middlewares/upload.middleware";
+
+import createFirebaseUpload from "../middlewares/firebaseUpload.middleware";
 
 import {
   getProducts,
@@ -13,6 +15,12 @@ import {
 } from "../controllers/product.controller";
 
 const router = Router();
+
+const upload = createFirebaseUpload({
+  folder: "toyhub/inventory",
+  visibility: "public",
+  maxImageSizeMB: 5,
+});
 
 router.get(
   "/",

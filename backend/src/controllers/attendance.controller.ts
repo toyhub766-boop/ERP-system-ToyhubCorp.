@@ -6,6 +6,7 @@ import Attendance, {
 import AttendanceShift from "../models/AttendanceShift";
 import User from "../models/User";
 import Labour from "../models/Labour";
+import { storageBucket } from "../config/firebase";
 import { AuthRequest } from "../middlewares/auth.middleware";
 
 const getStartOfDay = (date: Date) => {
@@ -445,6 +446,90 @@ const populateAttendance = async (
       "name startTime endTime durationMinutes graceMinutes status"
     );
 };
+
+
+export const getAttendancePhoto = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    const { attendanceId, eventId } = req.params;
+
+    const attendance = await Attendance.findById(
+      attendanceId
+    );
+
+    if (!attendance) {
+      return res.status(404).json({
+        message: "Attendance record not found.",
+      });
+    }
+
+    const event = attendance.events.find(
+      (item: any) => item._id?.toString() === eventId
+    );
+
+    if (!event?.photo) {
+      return res.status(404).json({
+        message: "Attendance photo not found.",
+      });
+    }
+
+    const storagePath = event.photo;
+
+    // Only allow files from the Attendance storage folder.
+    if (!storagePath.startsWith("toyhub/attendance/")) {
+      return res.status(400).json({
+        message: "Invalid attendance photo path.",
+      });
+    }
+
+    const file = storageBucket.file(storagePath);
+
+    const [exists] = await file.exists();
+
+    if (!exists) {
+      return res.status(404).json({
+        message: "Photo file not found in storage.",
+      });
+    }
+
+    const [metadata] = await file.getMetadata();
+
+    res.setHeader(
+      "Content-Type",
+      metadata.contentType || "application/octet-stream"
+    );
+
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("Content-Disposition", "inline");
+
+    const stream = file.createReadStream();
+
+    stream.on("error", (error) => {
+      console.error("ATTENDANCE PHOTO STREAM ERROR:", error);
+
+      if (!res.headersSent) {
+        res.status(500).json({
+          message: "Failed to retrieve attendance photo.",
+        });
+      } else {
+        res.destroy(error);
+      }
+    });
+
+    stream.pipe(res);
+  } catch (error) {
+    console.error("GET ATTENDANCE PHOTO ERROR:", error);
+
+    if (!res.headersSent) {
+      res.status(500).json({
+        message: "Failed to retrieve attendance photo.",
+      });
+    }
+  }
+};
+
 
 export const getAttendance = async (
   req: Request,

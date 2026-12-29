@@ -205,10 +205,10 @@ const calculateStreakStats = (
     totalDays === 0
       ? 0
       : Math.round(
-          ((greenDays + yellowDays * 0.75) /
-            totalDays) *
-            100
-        );
+        ((greenDays + yellowDays * 0.75) /
+          totalDays) *
+        100
+      );
 
   return {
     totalDays,
@@ -394,6 +394,12 @@ const AttendancePage = () => {
   const [previewDate, setPreviewDate] =
     useState("");
 
+  const [previewAttendanceId, setPreviewAttendanceId] =
+    useState("");
+
+  const [previewEventId, setPreviewEventId] =
+    useState("");
+
   const loadAttendance = async () => {
     try {
       const data =
@@ -486,9 +492,8 @@ const AttendancePage = () => {
     return labours.filter(
       (labour: any) => {
         const searchValue =
-          `${labour.name || ""} ${
-            labour.department || ""
-          } ${labour.phone || ""}`
+          `${labour.name || ""} ${labour.department || ""
+            } ${labour.phone || ""}`
             .toLowerCase();
 
         return searchValue.includes(
@@ -609,7 +614,7 @@ const AttendancePage = () => {
 
     const shiftId =
       typeof labour.attendanceShift ===
-      "object"
+        "object"
         ? labour.attendanceShift?._id
         : labour.attendanceShift;
 
@@ -725,21 +730,23 @@ const AttendancePage = () => {
   };
 
   const handleViewPhoto = (
+    attendanceId: string,
+    eventId: string,
     photo: string,
     employeeName: string,
     date?: string
   ) => {
+    setPreviewAttendanceId(attendanceId);
+    setPreviewEventId(eventId);
     setPreviewPhoto(photo);
-    setPreviewEmployee(
-      employeeName
-    );
-    setPreviewDate(
-      date || ""
-    );
+    setPreviewEmployee(employeeName);
+    setPreviewDate(date || "");
   };
 
   const closePhotoPreview = () => {
     setPreviewPhoto("");
+    setPreviewAttendanceId("");
+    setPreviewEventId("");
     setPreviewEmployee("");
     setPreviewDate("");
   };
@@ -1153,7 +1160,7 @@ const AttendancePage = () => {
 
                   <tbody>
                     {filteredLabours.length ===
-                    0 ? (
+                      0 ? (
                       <tr>
                         <td
                           colSpan={7}
@@ -1191,10 +1198,10 @@ const AttendancePage = () => {
 
                           const shiftName =
                             typeof labour.attendanceShift ===
-                            "object"
+                              "object"
                               ? labour
-                                  .attendanceShift
-                                  ?.name
+                                .attendanceShift
+                                ?.name
                               : null;
 
                           return (
@@ -1277,12 +1284,11 @@ const AttendancePage = () => {
 
                               <td className="px-6 py-4 text-center">
                                 <span
-                                  className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${
-                                    labour.status ===
-                                    "ACTIVE"
+                                  className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${labour.status ===
+                                      "ACTIVE"
                                       ? "bg-emerald-50 text-emerald-700"
                                       : "bg-red-50 text-red-700"
-                                  }`}
+                                    }`}
                                 >
                                   {labour.status ||
                                     "-"}
@@ -1377,18 +1383,15 @@ const AttendancePage = () => {
         />
 
         <AttendancePhotoPreview
-          open={Boolean(
-            previewPhoto
-          )}
+          open={Boolean(previewPhoto)}
           photo={previewPhoto}
-          employeeName={
-            previewEmployee
-          }
+          attendanceId={previewAttendanceId}
+          eventId={previewEventId}
+          employeeName={previewEmployee}
           date={previewDate}
-          onClose={
-            closePhotoPreview
-          }
+          onClose={closePhotoPreview}
         />
+        
 
         {selectedLabour && (
           <LabourDetailsDrawer
@@ -1710,7 +1713,7 @@ const LabourDetailsDrawer = ({
                 ) &&
                   latestAttendance
                     .stageHistory.length >
-                    0 && (
+                  0 && (
                     <div className="mt-5">
 
                       <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
@@ -1907,7 +1910,7 @@ const LabourDetailsDrawer = ({
             <div className="mt-4 space-y-3">
 
               {attendance.length ===
-              0 ? (
+                0 ? (
                 <div className="rounded-xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-400">
                   No attendance records found.
                 </div>
@@ -1985,36 +1988,36 @@ const LabourDetailsDrawer = ({
 
                           {record.events?.length >
                             0 && (
-                            <div className="mt-3 flex flex-wrap gap-2">
+                              <div className="mt-3 flex flex-wrap gap-2">
 
-                              {record.events.map(
-                                (
-                                  event: any,
-                                  eventIndex: number
-                                ) => (
-                                  <span
-                                    key={
-                                      event._id ||
-                                      eventIndex
-                                    }
-                                    className="rounded-lg bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-500"
-                                  >
-                                    {String(
-                                      event.type
-                                    ).replace(
-                                      "_",
-                                      " "
-                                    )}{" "}
-                                    ·{" "}
-                                    {formatEventTime(
-                                      event.at
-                                    )}
-                                  </span>
-                                )
-                              )}
+                                {record.events.map(
+                                  (
+                                    event: any,
+                                    eventIndex: number
+                                  ) => (
+                                    <span
+                                      key={
+                                        event._id ||
+                                        eventIndex
+                                      }
+                                      className="rounded-lg bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-500"
+                                    >
+                                      {String(
+                                        event.type
+                                      ).replace(
+                                        "_",
+                                        " "
+                                      )}{" "}
+                                      ·{" "}
+                                      {formatEventTime(
+                                        event.at
+                                      )}
+                                    </span>
+                                  )
+                                )}
 
-                            </div>
-                          )}
+                              </div>
+                            )}
 
                         </div>
                       );
@@ -2173,27 +2176,27 @@ const DayStatusBadge = ({
   const config =
     normalized === "GREEN"
       ? {
-          label: "Full Day",
-          className:
-            "bg-emerald-50 text-emerald-700",
-        }
+        label: "Full Day",
+        className:
+          "bg-emerald-50 text-emerald-700",
+      }
       : normalized === "YELLOW"
-      ? {
+        ? {
           label: "Late / Early",
           className:
             "bg-amber-50 text-amber-700",
         }
-      : normalized === "LEAVE"
-      ? {
-          label: "Leave",
-          className:
-            "bg-slate-100 text-slate-600",
-        }
-      : {
-          label: "Absent",
-          className:
-            "bg-red-50 text-red-700",
-        };
+        : normalized === "LEAVE"
+          ? {
+            label: "Leave",
+            className:
+              "bg-slate-100 text-slate-600",
+          }
+          : {
+            label: "Absent",
+            className:
+              "bg-red-50 text-red-700",
+          };
 
   return (
     <span
@@ -2255,11 +2258,10 @@ const TabButton = ({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition ${
-        active
+      className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition ${active
           ? "bg-white text-[#172B6B] shadow-sm"
           : "text-slate-500 hover:text-slate-800"
-      }`}
+        }`}
     >
       {children}
     </button>
@@ -2299,11 +2301,10 @@ const IconButton = ({
       onClick={onClick}
       title={label}
       aria-label={label}
-      className={`flex h-9 w-9 items-center justify-center rounded-lg transition ${
-        danger
+      className={`flex h-9 w-9 items-center justify-center rounded-lg transition ${danger
           ? "text-red-500 hover:bg-red-50 hover:text-red-600"
           : "text-slate-400 hover:bg-blue-50 hover:text-blue-600"
-      }`}
+        }`}
     >
       {children}
     </button>

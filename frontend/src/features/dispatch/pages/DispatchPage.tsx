@@ -19,6 +19,9 @@ import {
   createDispatch,
   getDispatches,
   updateDispatch,
+  uploadDispatchChallanPhoto,
+  uploadDispatchCartonPhotos,
+  getDispatchFile,
 } from "../services/dispatch.service";
 import { getProductions } from "../../production/services/production.services";
 
@@ -34,13 +37,13 @@ const getExistingStock = (item: any) =>
 const getAvailable = (item: any) =>
   Number(
     item?.availableQuantity ??
-      getProduced(item) + getExistingStock(item),
+    getProduced(item) + getExistingStock(item),
   );
 
 const getReady = (item: any) =>
   Number(
     item?.readyForDispatchQuantity ??
-      (item?.readyForDispatch ? getAvailable(item) : 0),
+    (item?.readyForDispatch ? getAvailable(item) : 0),
   );
 
 const getItemName = (item: any) =>
@@ -69,7 +72,7 @@ const getDispatchedForItem = (
     .filter(
       (dispatch) =>
         String(dispatch?.production?._id || dispatch?.production) ===
-          String(productionId) &&
+        String(productionId) &&
         String(dispatch?.productionItem) === String(productionItemId) &&
         ["Dispatched", "Delivered"].includes(dispatch?.status),
     )
@@ -86,7 +89,7 @@ const getDispatchable = (
   Math.max(
     0,
     getReady(item) -
-      getDispatchedForItem(dispatches, production?._id, item?._id),
+    getDispatchedForItem(dispatches, production?._id, item?._id),
   );
 
 const DispatchPage = () => {
@@ -102,8 +105,9 @@ const DispatchPage = () => {
   const [destination, setDestination] = useState("");
   const [vehicleNumber, setVehicleNumber] = useState("");
   const [notes, setNotes] = useState("");
-  const [cartonPhotos, setCartonPhotos] = useState<string[]>([]);
-  const [challanPhoto, setChallanPhoto] = useState("");
+  const [cartonPhotoFiles, setCartonPhotoFiles] = useState<File[]>([]);
+  const [challanPhotoFile, setChallanPhotoFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -148,10 +152,10 @@ const DispatchPage = () => {
       .map((production: any) => {
         const items = Array.isArray(production?.items)
           ? production.items.filter(
-              (item: any) =>
-                item?._id &&
-                getDispatchable(dispatches, production, item) > 0,
-            )
+            (item: any) =>
+              item?._id &&
+              getDispatchable(dispatches, production, item) > 0,
+          )
           : [];
 
         return { ...production, items };
@@ -188,8 +192,9 @@ const DispatchPage = () => {
     setDestination("");
     setVehicleNumber("");
     setNotes("");
-    setCartonPhotos([]);
-    setChallanPhoto("");
+    setCartonPhotoFiles([]);
+    setChallanPhotoFile(null);
+    setUploading(false);
   };
 
   const handleProductionChange = (value: string) => {
@@ -205,9 +210,9 @@ const DispatchPage = () => {
     setQuantity(
       firstItem
         ? Math.min(
-            1,
-            getDispatchable(dispatches, production, firstItem),
-          )
+          1,
+          getDispatchable(dispatches, production, firstItem),
+        )
         : 1,
     );
   };
@@ -222,9 +227,9 @@ const DispatchPage = () => {
     setQuantity(
       item
         ? Math.min(
-            1,
-            getDispatchable(dispatches, activeProduction, item),
-          )
+          1,
+          getDispatchable(dispatches, activeProduction, item),
+        )
         : 1,
     );
   };
@@ -258,6 +263,21 @@ const DispatchPage = () => {
     }
 
     try {
+      setUploading(true);
+
+      let uploadedCartonPhotos: string[] = [];
+      let uploadedChallanPhoto = "";
+
+      if (cartonPhotoFiles.length > 0) {
+        uploadedCartonPhotos =
+          await uploadDispatchCartonPhotos(cartonPhotoFiles);
+      }
+
+      if (challanPhotoFile) {
+        uploadedChallanPhoto =
+          await uploadDispatchChallanPhoto(challanPhotoFile);
+      }
+
       await createDispatch({
         production: selectedProduction,
         productionItem: selectedProductionItem,
@@ -267,8 +287,8 @@ const DispatchPage = () => {
         notes: notes.trim(),
         status: "Dispatched",
         dispatchedAt: new Date().toISOString(),
-        cartonPhotos,
-        challanPhoto: challanPhoto.trim(),
+        cartonPhotos: uploadedCartonPhotos,
+        challanPhoto: uploadedChallanPhoto,
       });
 
       setShowModal(false);
@@ -278,9 +298,11 @@ const DispatchPage = () => {
       console.error("CREATE DISPATCH ERROR:", error);
       alert(
         error?.response?.data?.message ||
-          error?.message ||
-          "Failed to create dispatch.",
+        error?.message ||
+        "Failed to create dispatch.",
       );
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -302,11 +324,34 @@ const DispatchPage = () => {
       console.error("MARK DELIVERED ERROR:", error);
       alert(
         error?.response?.data?.message ||
-          error?.message ||
-          "Failed to mark dispatch as delivered.",
+        error?.message ||
+        "Failed to mark dispatch as delivered.",
       );
     }
   };
+
+  const handleViewChallan = async (dispatch: any) => {
+  const path = dispatch?.challanPhoto;
+
+  if (!path) {
+    alert("No challan has been uploaded for this dispatch.");
+    return;
+  }
+
+  try {
+    // Preserve access to historical Cloudinary URLs.
+    if (/^https?:\/\//i.test(path)) {
+      window.open(path, "_blank", "noopener,noreferrer");
+      return;
+    }
+
+    const fileUrl = await getDispatchFile(path);
+    window.open(fileUrl, "_blank", "noopener,noreferrer");
+  } catch (error) {
+    console.error("VIEW CHALLAN ERROR:", error);
+    alert("Unable to open the uploaded challan.");
+  }
+};
 
   const handlePrintChallan = (dispatch: any) => {
     if (!dispatch) return;
@@ -504,16 +549,15 @@ const DispatchPage = () => {
                 </table>
               </div>
 
-              ${
-                dispatch.notes
-                  ? `
+              ${dispatch.notes
+        ? `
                     <div class="section">
                       <div class="section-title">Dispatch Notes</div>
                       <div class="notes">${escapeHtml(dispatch.notes)}</div>
                     </div>
                   `
-                  : ""
-              }
+        : ""
+      }
 
               <div class="footer">
                 <span>TOY HUB Corporation · Dispatch Management</span>
@@ -686,11 +730,10 @@ const DispatchPage = () => {
                       key={status}
                       type="button"
                       onClick={() => setStatusFilter(status)}
-                      className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${
-                        statusFilter === status
-                          ? "bg-[#172B6B] text-white"
-                          : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                      }`}
+                      className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${statusFilter === status
+                        ? "bg-[#172B6B] text-white"
+                        : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        }`}
                     >
                       {status}
                     </button>
@@ -763,11 +806,10 @@ const DispatchPage = () => {
                           <div
                             key={dispatch._id}
                             onClick={() => setSelectedDispatch(dispatch)}
-                            className={`cursor-pointer rounded-2xl border p-5 transition ${
-                              selected
-                                ? "border-blue-200 bg-blue-50/60 shadow-sm"
-                                : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-md"
-                            }`}
+                            className={`cursor-pointer rounded-2xl border p-5 transition ${selected
+                              ? "border-blue-200 bg-blue-50/60 shadow-sm"
+                              : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-md"
+                              }`}
                           >
                             <div className="flex items-start justify-between gap-4">
                               <div className="min-w-0">
@@ -833,8 +875,8 @@ const DispatchPage = () => {
                                 <FiClock size={13} />
                                 {dispatch.createdAt
                                   ? new Date(
-                                      dispatch.createdAt,
-                                    ).toLocaleString()
+                                    dispatch.createdAt,
+                                  ).toLocaleString()
                                   : "—"}
                               </span>
 
@@ -843,7 +885,7 @@ const DispatchPage = () => {
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    handlePrintChallan(dispatch);
+                                    handleViewChallan(dispatch);
                                   }}
                                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50"
                                 >
@@ -984,20 +1026,18 @@ const DispatchPage = () => {
                                 ].map(([label, value]) => (
                                   <div
                                     key={String(label)}
-                                    className={`rounded-2xl border p-4 ${
-                                      label === "Remaining" && Number(value) > 0
-                                        ? "border-amber-200 bg-amber-50"
-                                        : "border-slate-200 bg-slate-50"
-                                    }`}
+                                    className={`rounded-2xl border p-4 ${label === "Remaining" && Number(value) > 0
+                                      ? "border-amber-200 bg-amber-50"
+                                      : "border-slate-200 bg-slate-50"
+                                      }`}
                                   >
                                     <p className="text-xs font-medium text-slate-400">
                                       {label}
                                     </p>
-                                    <p className={`mt-2 text-xl font-bold ${
-                                      label === "Remaining" && Number(value) > 0
-                                        ? "text-amber-700"
-                                        : "text-slate-900"
-                                    }`}>
+                                    <p className={`mt-2 text-xl font-bold ${label === "Remaining" && Number(value) > 0
+                                      ? "text-amber-700"
+                                      : "text-slate-900"
+                                      }`}>
                                       {Number(value).toLocaleString()}
                                     </p>
                                   </div>
@@ -1097,8 +1137,8 @@ const DispatchPage = () => {
                                     <p className="mt-1 text-xs text-slate-400">
                                       {selectedDispatch.createdAt
                                         ? new Date(
-                                            selectedDispatch.createdAt,
-                                          ).toLocaleString()
+                                          selectedDispatch.createdAt,
+                                        ).toLocaleString()
                                         : "—"}
                                     </p>
                                   </div>
@@ -1119,8 +1159,8 @@ const DispatchPage = () => {
                                     <p className="mt-1 text-xs text-slate-400">
                                       {selectedDispatch.dispatchedAt
                                         ? new Date(
-                                            selectedDispatch.dispatchedAt,
-                                          ).toLocaleString()
+                                          selectedDispatch.dispatchedAt,
+                                        ).toLocaleString()
                                         : "Waiting for dispatch"}
                                     </p>
                                   </div>
@@ -1130,7 +1170,7 @@ const DispatchPage = () => {
                                   <FiCheckCircle
                                     className={
                                       selectedDispatch.status ===
-                                      "Delivered"
+                                        "Delivered"
                                         ? "mt-0.5 text-emerald-600"
                                         : "mt-0.5 text-slate-300"
                                     }
@@ -1142,8 +1182,8 @@ const DispatchPage = () => {
                                     <p className="mt-1 text-xs text-slate-400">
                                       {selectedDispatch.deliveredAt
                                         ? new Date(
-                                            selectedDispatch.deliveredAt,
-                                          ).toLocaleString()
+                                          selectedDispatch.deliveredAt,
+                                        ).toLocaleString()
                                         : "Waiting for delivery"}
                                     </p>
                                   </div>
@@ -1379,44 +1419,88 @@ const DispatchPage = () => {
                     </div>
                   </div>
 
+
                   <div>
                     <label className="mb-2 block text-sm font-bold text-slate-700">
-                      Carton Photo URLs
+                      Carton Photos (maximum 10)
                     </label>
                     <input
-                      type="text"
-                      value={cartonPhotos.join(", ")}
-                      onChange={(e) =>
-                        setCartonPhotos(
-                          e.target.value
-                            .split(",")
-                            .map((value) => value.trim())
-                            .filter(Boolean),
-                        )
-                      }
-                      placeholder="Paste image URLs, separated by commas"
-                      className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-[#17357A] focus:bg-white focus:ring-4 focus:ring-blue-100"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple
+                      onChange={(e) => {
+                        const files = Array.from(e.target.files || []);
+
+                        if (files.length > 10) {
+                          alert("You can select a maximum of 10 carton photos.");
+                          e.target.value = "";
+                          return;
+                        }
+
+                        if (files.some((file) => file.size > 5 * 1024 * 1024)) {
+                          alert("Each image must be 5 MB or smaller.");
+                          e.target.value = "";
+                          return;
+                        }
+
+                        setCartonPhotoFiles(files);
+                      }}
+                      className="block w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm"
                     />
+
+                    {cartonPhotoFiles.length > 0 && (
+                      <div className="mt-3 grid grid-cols-3 gap-3">
+                        {cartonPhotoFiles.map((file, index) => (
+                          <div key={`${file.name}-${index}`} className="overflow-hidden rounded-xl border">
+                            <img
+                              src={URL.createObjectURL(file)}
+                              alt={`Carton ${index + 1}`}
+                              className="h-24 w-full object-cover"
+                            />
+                            <p className="truncate p-2 text-xs text-slate-500">
+                              {file.name}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     <p className="mt-1 text-xs text-slate-400">
-                      The backend field is ready for multiple carton photo
-                      URLs. Actual file-storage upload can be connected to
-                      your existing upload provider separately.
+                      {cartonPhotoFiles.length} photo(s) selected.
                     </p>
                   </div>
 
                   <div>
                     <label className="mb-2 block text-sm font-bold text-slate-700">
-                      Challan Photo URL
+                      Challan Photo
                     </label>
                     <input
-                      type="text"
-                      value={challanPhoto}
-                      onChange={(e) =>
-                        setChallanPhoto(e.target.value)
-                      }
-                      placeholder="Paste challan image URL"
-                      className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-[#17357A] focus:bg-white focus:ring-4 focus:ring-blue-100"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] || null;
+
+                        if (file && file.size > 5 * 1024 * 1024) {
+                          alert("Challan photo must be 5 MB or smaller.");
+                          e.target.value = "";
+                          return;
+                        }
+
+                        setChallanPhotoFile(file);
+                      }}
+                      className="block w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm"
                     />
+
+                    {challanPhotoFile && (
+                      <img
+                        src={URL.createObjectURL(challanPhotoFile)}
+                        alt="Challan preview"
+                        className="mt-3 h-32 w-32 rounded-xl border-0 object-cover"
+                      />
+                    )}
+
+                    <p className="mt-1 text-xs text-slate-400">
+                      {challanPhotoFile?.name || "No challan photo selected."}
+                    </p>
                   </div>
 
                   <div>
@@ -1431,36 +1515,38 @@ const DispatchPage = () => {
                       className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-800 outline-none placeholder:text-slate-400 focus:border-[#17357A] focus:bg-white focus:ring-4 focus:ring-blue-100"
                     />
                   </div>
+
                 </div>
-              </div>
 
-              <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-slate-200 bg-slate-50/90 px-6 py-4 sm:flex-row sm:justify-end sm:px-8">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowModal(false);
-                    resetForm();
-                  }}
-                  className="h-11 rounded-xl border border-slate-200 bg-white px-6 text-sm font-bold text-slate-600 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
+                <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-slate-200 bg-slate-50/90 px-6 py-4 sm:flex-row sm:justify-end sm:px-8">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowModal(false);
+                      resetForm();
+                    }}
+                    className="h-11 rounded-xl border border-slate-200 bg-white px-6 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => void handleCreateDispatch()}
-                  disabled={
-                    !activeItem ||
-                    dispatchableQuantity <= 0 ||
-                    quantity <= 0 ||
-                    quantity > dispatchableQuantity
-                  }
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#172B6B] px-7 text-sm font-bold text-white shadow-sm hover:bg-[#20398F] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <FiCheckCircle size={17} />
-                  Create Dispatch
-                  <FiChevronRight size={16} />
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleCreateDispatch()}
+                    disabled={
+                      uploading ||
+                      !activeItem ||
+                      dispatchableQuantity <= 0 ||
+                      quantity <= 0 ||
+                      quantity > dispatchableQuantity
+                    }
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#172B6B] px-7 text-sm font-bold text-white shadow-sm hover:bg-[#20398F] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <FiCheckCircle size={17} />
+                    {uploading ? "Uploading files..." : "Create Dispatch"}
+                    <FiChevronRight size={16} />
+                  </button>
+                </div>
               </div>
             </div>
           </div>

@@ -1050,3 +1050,46 @@ export const getDispatchesByProductionItem =
       });
     }
   };
+
+  import { storageBucket } from "../config/firebase";
+
+export const viewDispatchFile = async (req: AuthRequest, res: Response) => {
+  try {
+    const storagePath = String(req.query.path || "");
+
+    if (
+      !storagePath.startsWith("toyhub/dispatch/") ||
+      storagePath.includes("..") ||
+      storagePath.includes("://")
+    ) {
+      return res.status(400).json({
+        message: "Invalid dispatch file path.",
+      });
+    }
+
+    const file = storageBucket.file(storagePath);
+    const [metadata] = await file.getMetadata();
+
+    res.setHeader(
+      "Content-Type",
+      metadata.contentType || "application/octet-stream",
+    );
+    res.setHeader("Content-Disposition", "inline");
+
+    file.createReadStream()
+      .on("error", (error) => {
+        console.error("DISPATCH FILE READ ERROR:", error);
+        if (!res.headersSent) {
+          res.status(404).end();
+        } else {
+          res.destroy(error);
+        }
+      })
+      .pipe(res);
+  } catch (error) {
+    console.error("VIEW DISPATCH FILE ERROR:", error);
+    return res.status(404).json({
+      message: "Dispatch file not found.",
+    });
+  }
+};

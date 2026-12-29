@@ -1,8 +1,10 @@
+
 import { Router } from "express";
 
 import authMiddleware from "../middlewares/auth.middleware";
 import roleMiddleware from "../middlewares/role.middleware";
-import upload from "../middlewares/upload.middleware";
+
+import createFirebaseUpload from "../middlewares/firebaseUpload.middleware";
 
 import {
   createProduction,
@@ -19,6 +21,12 @@ import {
 
 const router = Router();
 
+const upload = createFirebaseUpload({
+  folder: "toyhub/production",
+  visibility: "public",
+  maxImageSizeMB: 5,
+});
+
 router.get(
   "/",
   authMiddleware,
@@ -28,10 +36,7 @@ router.get(
 router.post(
   "/upload-image",
   authMiddleware,
-  roleMiddleware([
-    "FOUNDER",
-    "CRM",
-  ]),
+  roleMiddleware(["FOUNDER", "CRM"]),
   upload.single("image"),
   uploadProductionImage
 );
@@ -39,10 +44,7 @@ router.post(
 router.post(
   "/",
   authMiddleware,
-  roleMiddleware([
-    "FOUNDER",
-    "CRM",
-  ]),
+  roleMiddleware(["FOUNDER", "CRM"]),
   createProduction
 );
 
@@ -68,20 +70,14 @@ router.get(
 router.put(
   "/:id",
   authMiddleware,
-  roleMiddleware([
-    "FOUNDER",
-    "CRM",
-  ]),
+  roleMiddleware(["FOUNDER", "CRM"]),
   updateProduction
 );
 
 router.put(
   "/:id/items/:itemId",
   authMiddleware,
-  roleMiddleware([
-    "FOUNDER",
-    "PRODUCTION",
-  ]),
+  roleMiddleware(["FOUNDER", "PRODUCTION"]),
   updateProductionItem
 );
 
@@ -94,10 +90,7 @@ router.get(
 router.delete(
   "/:id",
   authMiddleware,
-  roleMiddleware([
-    "FOUNDER",
-    "CRM",
-  ]),
+  roleMiddleware(["FOUNDER", "CRM"]),
   deleteProduction
 );
 

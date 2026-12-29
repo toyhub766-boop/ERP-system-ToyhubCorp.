@@ -1,8 +1,5 @@
 import express from "express";
 
-import authMiddleware from "../middlewares/auth.middleware";
-import upload from "../middlewares/upload.middleware";
-
 import {
   getAttendance,
   getAttendanceById,
@@ -17,10 +14,26 @@ import {
   updateEmployeeWage,
   updateLabourWage,
   getAttendanceCalculations,
+  getAttendancePhoto,
 } from "../controllers/attendance.controller";
+
+import authMiddleware from "../middlewares/auth.middleware";
+import upload from "../middlewares/upload.middleware";
+import createFirebaseUpload from "../middlewares/firebaseUpload.middleware";
 
 const router =
   express.Router();
+
+const attendancePhotoUpload = createFirebaseUpload({
+  folder: "toyhub/attendance",
+  visibility: "private",
+  maxImageSizeMB: 5,
+  allowedMimeTypes: [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+  ],
+});
 
 router.use(
   authMiddleware
@@ -33,13 +46,13 @@ router.get(
 
 router.post(
   "/my/event",
-  upload.single("photo"),
+  attendancePhotoUpload.single("photo"),
   registerAttendanceEvent
 );
 
 router.post(
   "/labour/:labourId/event",
-  upload.single("photo"),
+  attendancePhotoUpload.single("photo"),
   registerLabourAttendanceEvent
 );
 

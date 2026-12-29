@@ -12,10 +12,10 @@ interface AttendanceEvent {
   _id?: string;
 
   type:
-    | "CHECK_IN"
-    | "BREAK_OUT"
-    | "BREAK_IN"
-    | "CHECK_OUT";
+  | "CHECK_IN"
+  | "BREAK_OUT"
+  | "BREAK_IN"
+  | "CHECK_OUT";
 
   at: string;
 
@@ -45,29 +45,29 @@ interface AttendanceRecord {
   differenceMinutes?: number;
 
   status?:
-    | "PRESENT"
-    | "LATE"
-    | "EARLY_LEAVE"
-    | "LATE_AND_EARLY"
-    | "HALF_DAY"
-    | "ABSENT"
-    | "LEAVE";
+  | "PRESENT"
+  | "LATE"
+  | "EARLY_LEAVE"
+  | "LATE_AND_EARLY"
+  | "HALF_DAY"
+  | "ABSENT"
+  | "LEAVE";
 
   dayStatus?:
-    | "GREEN"
-    | "YELLOW"
-    | "ABSENT"
-    | "LEAVE";
+  | "GREEN"
+  | "YELLOW"
+  | "ABSENT"
+  | "LEAVE";
 
   lateMinutes?: number;
   earlyLeaveMinutes?: number;
 
   stage?:
-    | "NEW"
-    | "REGULAR"
-    | "IMPROVING"
-    | "WARNING"
-    | "EXCELLENT";
+  | "NEW"
+  | "REGULAR"
+  | "IMPROVING"
+  | "WARNING"
+  | "EXCELLENT";
 
   score?: number;
 
@@ -95,6 +95,8 @@ interface Props {
   ) => void;
 
   onViewPhoto: (
+    attendanceId: string,
+    eventId: string,
     photo: string,
     employeeName: string,
     date?: string
@@ -105,29 +107,6 @@ interface Props {
     employeeName: string
   ) => void;
 }
-
-const API_URL =
-  import.meta.env.VITE_API_URL ||
-  "http://localhost:5000";
-
-const getPhotoUrl = (
-  photo?: string
-) => {
-  if (!photo) return "";
-
-  if (
-    photo.startsWith("http://") ||
-    photo.startsWith("https://") ||
-    photo.startsWith("data:")
-  ) {
-    return photo;
-  }
-
-  return `${API_URL.replace(
-    /\/$/,
-    ""
-  )}/${photo.replace(/^\//, "")}`;
-};
 
 const getDayStatusStyles = (
   status?: string
@@ -284,23 +263,15 @@ const getEvent = (
   );
 };
 
-const getLatestPhoto = (
+const getLatestPhotoEvent = (
   record: AttendanceRecord
 ) => {
-  const checkIn = getEvent(
-    record,
-    "CHECK_IN"
-  );
-
-  const checkOut = getEvent(
-    record,
-    "CHECK_OUT"
-  );
+  const checkIn = getEvent(record, "CHECK_IN");
+  const checkOut = getEvent(record, "CHECK_OUT");
 
   return (
-    checkOut?.photo ||
-    checkIn?.photo ||
-    ""
+    (checkOut?.photo ? checkOut : null) ||
+    (checkIn?.photo ? checkIn : null)
   );
 };
 
@@ -328,7 +299,7 @@ const getDisplayScore = (
           ((record.actualWorkingMinutes ||
             0) /
             record.requiredWorkingMinutes) *
-            100
+          100
         )
       )
     );
@@ -342,7 +313,6 @@ const EmployeeAttendanceTable = ({
   onEdit,
   onDelete,
   onViewPhoto,
-  onViewEmployee,
 }: Props) => {
   return (
     <section className="mt-8">
@@ -459,10 +429,8 @@ const EmployeeAttendanceTable = ({
                       "CHECK_OUT"
                     );
 
-                  const photo =
-                    getLatestPhoto(
-                      record
-                    );
+                  const photoEvent = getLatestPhotoEvent(record);
+                  const photo = photoEvent?.photo || "";
 
                   const score =
                     getDisplayScore(
@@ -493,22 +461,21 @@ const EmployeeAttendanceTable = ({
                         transition-colors
                         duration-150
                         last:border-0
-                        ${
-                          canOpenProfile
-                            ? "cursor-pointer hover:bg-slate-50/70"
-                            : "hover:bg-slate-50/50"
+                        ${canOpenProfile
+                          ? "cursor-pointer hover:bg-slate-50/70"
+                          : "hover:bg-slate-50/50"
                         }
                       `}
                       onClick={() => {
-                        if (
-                          employee?._id &&
-                          onViewEmployee
-                        ) {
-                          onViewEmployee(
-                            employee._id,
-                            employeeName
-                          );
-                        }
+                        if (!photoEvent?._id) return;
+
+                        onViewPhoto(
+                          record._id,
+                          photoEvent._id,
+                          photo,
+                          employeeName,
+                          record.date
+                        );
                       }}
                     >
                       {/* EMPLOYEE */}
@@ -560,29 +527,20 @@ const EmployeeAttendanceTable = ({
                         {photo ? (
                           <button
                             type="button"
-                            onClick={() =>
+                            onClick={() => {
+                              if (!photoEvent?._id) return;
+
                               onViewPhoto(
-                                getPhotoUrl(
-                                  photo
-                                ),
+                                record._id,
+                                photoEvent._id,
+                                photo,
                                 employeeName,
                                 record.date
-                              )
-                            }
+                              );
+                            }}
                             className="group/photo relative mx-auto block h-12 w-12 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#17357A]/30 hover:shadow-md focus:outline-none focus:ring-4 focus:ring-[#17357A]/10"
                             title="View attendance selfie"
                           >
-                            <img
-                              src={getPhotoUrl(
-                                photo
-                              )}
-                              alt={`${employeeName} attendance`}
-                              className="h-full w-full object-cover transition-transform duration-300 group-hover/photo:scale-105"
-                              onError={(event) => {
-                                event.currentTarget.style.display =
-                                  "none";
-                              }}
-                            />
 
                             <span className="absolute inset-0 flex items-center justify-center bg-slate-950/40 opacity-0 transition-opacity duration-200 group-hover/photo:opacity-100">
                               <FiCamera
@@ -689,14 +647,13 @@ const EmployeeAttendanceTable = ({
                       <td className="px-4 py-5">
                         <div>
                           <span
-                            className={`text-sm font-semibold ${
-                              (
-                                record.differenceMinutes ||
-                                0
-                              ) >= 0
-                                ? "text-emerald-600"
-                                : "text-red-600"
-                            }`}
+                            className={`text-sm font-semibold ${(
+                              record.differenceMinutes ||
+                              0
+                            ) >= 0
+                              ? "text-emerald-600"
+                              : "text-red-600"
+                              }`}
                           >
                             {(
                               record.differenceMinutes ||
@@ -707,14 +664,14 @@ const EmployeeAttendanceTable = ({
                             {formatMinutes(
                               Math.abs(
                                 record.differenceMinutes ||
-                                  0
+                                0
                               )
                             )}
                           </span>
 
                           {record.lateMinutes &&
                             record.lateMinutes >
-                              0 && (
+                            0 && (
                               <p className="mt-1 text-[11px] text-amber-600">
                                 Late{" "}
                                 {formatMinutes(
@@ -725,7 +682,7 @@ const EmployeeAttendanceTable = ({
 
                           {record.earlyLeaveMinutes &&
                             record.earlyLeaveMinutes >
-                              0 && (
+                            0 && (
                               <p className="mt-1 text-[11px] text-red-500">
                                 Early{" "}
                                 {formatMinutes(
@@ -740,13 +697,12 @@ const EmployeeAttendanceTable = ({
 
                       <td className="px-4 py-5 text-center">
                         <span
-                          className={`inline-flex min-w-[58px] items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-bold ${
-                            score >= 80
-                              ? "bg-emerald-50 text-emerald-700"
-                              : score >= 50
-                                ? "bg-amber-50 text-amber-700"
-                                : "bg-red-50 text-red-700"
-                          }`}
+                          className={`inline-flex min-w-[58px] items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-bold ${score >= 80
+                            ? "bg-emerald-50 text-emerald-700"
+                            : score >= 50
+                              ? "bg-amber-50 text-amber-700"
+                              : "bg-red-50 text-red-700"
+                            }`}
                         >
                           {score}%
                         </span>

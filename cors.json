@@ -1,0 +1,11 @@
+﻿[
+  {
+    "origin": [
+      "https://erp-system-toyhub-corp.vercel.app",
+      "http://localhost:5173"
+    ],
+    "method": ["GET"],
+    "responseHeader": ["Content-Type"],
+    "maxAgeSeconds": 3600
+  }
+]

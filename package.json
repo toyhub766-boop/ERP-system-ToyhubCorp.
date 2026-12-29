@@ -3,6 +3,7 @@
     "@capacitor/android": "^8.4.1",
     "cloudinary": "^1.41.3",
     "file-saver": "^2.0.5",
+    "firebase-admin": "^14.7.0",
     "multer": "^2.2.0",
     "multer-storage-cloudinary": "^4.0.0",
     "xlsx": "^0.18.5"

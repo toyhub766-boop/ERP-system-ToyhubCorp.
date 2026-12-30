@@ -33,35 +33,38 @@ const allowedOrigins = [
 
 app.use(
   cors({
-    origin: allowedOrigins,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
-  })
+    origin: [
+      "http://localhost:5173",
+      "http://localhost:5174",
+      "https://erp-toyhub-corp.vercel.app",
+    ],
+    credentials: true,
+  }),
 );
 
 app.use(express.json());
 
 app.use(express.json());
 
-/* =========================================================
+/*
    HEALTH CHECK
-========================================================= */
+*/
 
 app.get("/", (_req, res) => {
   res.send("Toy Hub Backend Running");
 });
 
-/* =========================================================
+/*
    AUTHENTICATION & USERS
-========================================================= */
+*/
 
 app.use("/api/auth", authRoutes);
 
 app.use("/api/users", userRoutes);
 
-/* =========================================================
+/*
    MASTER DATA
-========================================================= */
+*/
 
 app.use("/api/categories", categoryRoutes);
 
@@ -69,15 +72,15 @@ app.use("/api/warehouses", warehouseRoutes);
 
 app.use("/api/products", productRoutes);
 
-/* =========================================================
+/*
    INVENTORY
-========================================================= */
+*/
 
 app.use("/api/inventory", inventoryRoutes);
 
-/* =========================================================
+/*
    BOM & PRODUCTION
-========================================================= */
+*/
 
 app.use("/api/bom", bomRoutes);
 
@@ -85,15 +88,15 @@ app.use("/api/production", productionRoutes);
 
 app.use("/api/production-clients", productionClientRoutes);
 
-/* =========================================================
+/*
    DISPATCH
-========================================================= */
+*/
 
 app.use("/api/dispatch", dispatchRoutes);
 
-/* =========================================================
+/*
    CRM
-========================================================= */
+*/
 
 app.use("/api/customers", customerRoutes);
 
@@ -102,9 +105,9 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/reminders", reminderRoutes);
 
 app.use("/api/catalogue", catalogueRoutes);
-/* =========================================================
+/*
    ACCOUNTS
-========================================================= */
+*/
 
 app.use("/api/accounts", accountTransactionRoutes);
 
@@ -112,9 +115,9 @@ app.use("/api/accounts/party", accountPartyRoutes);
 
 app.use("/api/payments", paymentRoutes);
 
-/* =========================================================
+/*
    ATTENDANCE & HR
-========================================================= */
+*/
 
 // Attendance records + employee self-service
 app.use("/api/attendance", attendanceRoutes);
@@ -128,9 +131,9 @@ app.use(
 // Labour management
 app.use("/api/labour", labourRoutes);
 
-/* =========================================================
+/*
    TASKS
-========================================================= */
+*/
 
 app.use("/api/tasks", taskRoutes);
 

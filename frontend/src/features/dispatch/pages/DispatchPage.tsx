@@ -107,6 +107,9 @@ const DispatchPage = () => {
   const [notes, setNotes] = useState("");
   const [cartonPhotoFiles, setCartonPhotoFiles] = useState<File[]>([]);
   const [challanPhotoFile, setChallanPhotoFile] = useState<File | null>(null);
+
+  const [cartonPhotoUrls, setCartonPhotoUrls] = useState<Record<string, string>>({});
+
   const [uploading, setUploading] = useState(false);
 
   const [search, setSearch] = useState("");
@@ -146,6 +149,43 @@ const DispatchPage = () => {
   useEffect(() => {
     void loadDispatches();
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const objectUrls: string[] = [];
+
+    const loadCartonPhotos = async () => {
+      const photos: string[] = selectedDispatch?.cartonPhotos || [];
+      const resolved: Record<string, string> = {};
+
+      await Promise.all(
+        photos.map(async (path: string) => {
+          if (/^https?:\/\//i.test(path)) {
+            resolved[path] = path;
+            return;
+          }
+
+          try {
+            const url = await getDispatchFile(path);
+            objectUrls.push(url);
+            resolved[path] = url;
+          } catch (error) {
+            console.error("CARTON PHOTO LOAD ERROR:", path, error);
+          }
+        })
+      );
+
+      if (active) setCartonPhotoUrls(resolved);
+    };
+
+    setCartonPhotoUrls({});
+    void loadCartonPhotos();
+
+    return () => {
+      active = false;
+      objectUrls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [selectedDispatch?._id, selectedDispatch?.cartonPhotos]);
 
   const dispatchableProductions = useMemo(() => {
     return (productions || [])
@@ -331,27 +371,27 @@ const DispatchPage = () => {
   };
 
   const handleViewChallan = async (dispatch: any) => {
-  const path = dispatch?.challanPhoto;
+    const path = dispatch?.challanPhoto;
 
-  if (!path) {
-    alert("No challan has been uploaded for this dispatch.");
-    return;
-  }
-
-  try {
-    // Preserve access to historical Cloudinary URLs.
-    if (/^https?:\/\//i.test(path)) {
-      window.open(path, "_blank", "noopener,noreferrer");
+    if (!path) {
+      alert("No challan has been uploaded for this dispatch.");
       return;
     }
 
-    const fileUrl = await getDispatchFile(path);
-    window.open(fileUrl, "_blank", "noopener,noreferrer");
-  } catch (error) {
-    console.error("VIEW CHALLAN ERROR:", error);
-    alert("Unable to open the uploaded challan.");
-  }
-};
+    try {
+      // Preserve access to historical Cloudinary URLs.
+      if (/^https?:\/\//i.test(path)) {
+        window.open(path, "_blank", "noopener,noreferrer");
+        return;
+      }
+
+      const fileUrl = await getDispatchFile(path);
+      window.open(fileUrl, "_blank", "noopener,noreferrer");
+    } catch (error) {
+      console.error("VIEW CHALLAN ERROR:", error);
+      alert("Unable to open the uploaded challan.");
+    }
+  };
 
   const handlePrintChallan = (dispatch: any) => {
     if (!dispatch) return;
@@ -980,7 +1020,7 @@ const DispatchPage = () => {
                                 className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                               >
                                 <FiPrinter size={16} />
-                                Print Challan
+                                View Challan
                               </button>
 
                               {selectedDispatch.status === "Dispatched" && (
@@ -1078,6 +1118,46 @@ const DispatchPage = () => {
                                   </p>
                                 )}
                               </div>
+                            </div>
+
+                            <div>
+                              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                                Carton Photos
+                              </p>
+
+                              {selectedDispatch.cartonPhotos?.length > 0 ? (
+                                <div className="grid grid-cols-3 gap-3">
+                                  {selectedDispatch.cartonPhotos.map((path: string, index: number) => (
+                                    <div
+                                      key={`${path}-${index}`}
+                                      className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                                    >
+                                      {cartonPhotoUrls[path] ? (
+                                        <a
+                                          href={cartonPhotoUrls[path]}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          className="block"
+                                        >
+                                          <img
+                                            src={cartonPhotoUrls[path]}
+                                            alt={`Carton ${index + 1}`}
+                                            className="h-28 w-full cursor-zoom-in object-cover"
+                                          />
+                                        </a>
+                                      ) : (
+                                        <div className="flex h-28 items-center justify-center text-xs text-slate-400">
+                                          Loading...
+                                        </div>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <p className="rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-400">
+                                  No carton photos uploaded.
+                                </p>
+                              )}
                             </div>
 
                             <div>

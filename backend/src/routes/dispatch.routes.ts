@@ -89,6 +89,38 @@ router.post(
   },
 );
 
+router.get("/file", viewDispatchFile);
+
+router.post(
+  "/upload-carton-photos",
+  dispatchUpload.array("photos", 10),
+  (req, res) => {
+    const files = (req.files || []) as Express.Multer.File[];
+
+    return res.json({
+      paths: files.map((file) => file.path),
+    });
+  },
+);
+
+router.post(
+  "/upload-challan-photo",
+  dispatchUpload.single("photo"),
+  (req, res) => {
+    if (!req.file) {
+      return res.status(400).json({
+        message: "Challan photo is required.",
+      });
+    }
+
+    return res.json({
+      path: req.file.path,
+    });
+  },
+);
+
+router.get("/:id", getDispatchById);
+
 
 /* SINGLE DISPATCH                                                            */
 

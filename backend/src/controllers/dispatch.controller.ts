@@ -263,6 +263,82 @@ const syncOrderStatusAfterDispatch = async (
  * - challanPhoto
  * - notes
  */
+
+const isValidDispatchPhoto = (value: unknown): boolean => {
+  if (typeof value !== "string" || !value.trim()) return false;
+
+  // Preserve historical Cloudinary URLs.
+  if (/^https:\/\/res\.cloudinary\.com\/[a-zA-Z0-9_-]+\/image\/upload\/.+$/i.test(value)) {
+    return true;
+  }
+
+  // Allow only Firebase paths generated for Dispatch uploads.
+  return /^toyhub\/dispatch\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/i.test(value);
+};
+
+const validateDispatchPhotos = (
+  cartonPhotos: unknown,
+  challanPhoto: unknown
+): boolean => {
+  const photos = cartonPhotos ?? [];
+
+  if (!Array.isArray(photos) || photos.length > 10) {
+    return false;
+  }
+
+  if (!photos.every(isValidDispatchPhoto)) {
+    return false;
+  }
+
+  if (
+    challanPhoto !== undefined &&
+    challanPhoto !== null &&
+    challanPhoto !== "" &&
+    !isValidDispatchPhoto(challanPhoto)
+  ) {
+    return false;
+  }
+
+  return true;
+};
+
+const verifyDispatchFirebaseFiles = async (
+  cartonPhotos: unknown,
+  challanPhoto: unknown
+): Promise<boolean> => {
+  const paths = [
+    ...(Array.isArray(cartonPhotos) ? cartonPhotos : []),
+    ...(typeof challanPhoto === "string" ? [challanPhoto] : []),
+  ].filter(
+    (path): path is string =>
+      typeof path === "string" &&
+      path.startsWith("toyhub/dispatch/")
+  );
+
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+  ];
+
+  for (const storagePath of paths) {
+    try {
+      const [metadata] = await storageBucket
+        .file(storagePath)
+        .getMetadata();
+
+      if (!metadata.contentType || !allowedTypes.includes(metadata.contentType)) {
+        return false;
+      }
+    } catch {
+      return false;
+    }
+  }
+
+  return true;
+};
+
+
 export const createDispatch = async (
   req: AuthRequest,
   res: Response,
@@ -333,6 +409,19 @@ export const createDispatch = async (
           "Dispatch destination is required",
       });
     }
+
+    if (!validateDispatchPhotos(cartonPhotos, challanPhoto)) {
+      return res.status(400).json({
+        message: "Invalid Dispatch photo attachments.",
+      });
+    }
+
+    if (!(await verifyDispatchFirebaseFiles(cartonPhotos, challanPhoto))) {
+      return res.status(400).json({
+        message: "One or more Dispatch photos are missing or invalid in storage.",
+      });
+    }
+
 
     /* ---------------------------------------------------------------------- */
     /* FIND PRODUCTION                                                        */
@@ -514,10 +603,10 @@ export const createDispatch = async (
         cartonPhotos:
           Array.isArray(cartonPhotos)
             ? cartonPhotos.filter(
-                (photo: unknown) =>
-                  typeof photo === "string" &&
-                  photo.trim().length > 0,
-              )
+              (photo: unknown) =>
+                typeof photo === "string" &&
+                photo.trim().length > 0,
+            )
             : [],
 
         challanPhoto:
@@ -635,6 +724,24 @@ export const updateDispatch = async (
       challanPhoto,
       notes,
     } = req.body;
+
+    const nextCartonPhotos =
+      cartonPhotos !== undefined ? cartonPhotos : dispatch.cartonPhotos;
+
+    const nextChallanPhoto =
+      challanPhoto !== undefined ? challanPhoto : dispatch.challanPhoto;
+
+    if (!validateDispatchPhotos(nextCartonPhotos, nextChallanPhoto)) {
+      return res.status(400).json({
+        message: "Invalid Dispatch photo attachments.",
+      });
+    }
+
+    if (!(await verifyDispatchFirebaseFiles(nextCartonPhotos, nextChallanPhoto))) {
+      return res.status(400).json({
+        message: "One or more Dispatch photos are missing or invalid in storage.",
+      });
+    }
 
     if (
       destination !== undefined &&
@@ -1051,34 +1158,67 @@ export const getDispatchesByProductionItem =
     }
   };
 
-  import { storageBucket } from "../config/firebase";
 
-export const viewDispatchFile = async (req: AuthRequest, res: Response) => {
+import { storageBucket } from "../config/firebase";
+
+export const viewDispatchFile = async (
+  req: AuthRequest,
+  res: Response
+) => {
   try {
     const storagePath = String(req.query.path || "");
 
+    // Strictly allow Firebase objects inside the Dispatch folder.
     if (
-      !storagePath.startsWith("toyhub/dispatch/") ||
-      storagePath.includes("..") ||
-      storagePath.includes("://")
+      !/^toyhub\/dispatch\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/i.test(
+        storagePath
+      )
     ) {
       return res.status(400).json({
         message: "Invalid dispatch file path.",
       });
     }
 
+    // Only serve files referenced by an existing Dispatch record.
+    const dispatch = await Dispatch.findOne({
+      $or: [
+        { cartonPhotos: storagePath },
+        { challanPhoto: storagePath },
+      ],
+    }).select("_id");
+
+    if (!dispatch) {
+      return res.status(404).json({
+        message: "Dispatch file not found.",
+      });
+    }
+
     const file = storageBucket.file(storagePath);
     const [metadata] = await file.getMetadata();
 
-    res.setHeader(
-      "Content-Type",
-      metadata.contentType || "application/octet-stream",
-    );
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    const contentType = metadata.contentType;
+
+    if (!contentType || !allowedTypes.includes(contentType)) {
+      return res.status(415).json({
+        message: "Unsupported dispatch file type.",
+      });
+    }
+
+    res.setHeader("Content-Type", contentType);
     res.setHeader("Content-Disposition", "inline");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "private, no-store");
 
     file.createReadStream()
       .on("error", (error) => {
         console.error("DISPATCH FILE READ ERROR:", error);
+
         if (!res.headersSent) {
           res.status(404).end();
         } else {
@@ -1086,8 +1226,10 @@ export const viewDispatchFile = async (req: AuthRequest, res: Response) => {
         }
       })
       .pipe(res);
+
   } catch (error) {
     console.error("VIEW DISPATCH FILE ERROR:", error);
+
     return res.status(404).json({
       message: "Dispatch file not found.",
     });

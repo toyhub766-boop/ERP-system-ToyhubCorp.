@@ -26,23 +26,22 @@ import catalogueRoutes from "./routes/catalogue.routes";
 
 const app = express();
 
+
 const allowedOrigins = [
   "http://localhost:5173",
+  "http://localhost:5174",
   "https://erp-system-toyhub-corp.vercel.app",
 ];
 
 app.use(
   cors({
-    origin: [
-      "http://localhost:5173",
-      "http://localhost:5174",
-      "https://erp-toyhub-corp.vercel.app",
-    ],
+    origin: allowedOrigins,
     credentials: true,
-  }),
+  })
 );
 
 app.use(express.json());
+
 
 app.use(express.json());
 

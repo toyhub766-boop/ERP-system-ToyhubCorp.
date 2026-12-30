@@ -11,8 +11,8 @@ interface AttendanceRecord {
   _id: string;
 
   attendanceType?:
-    | "EMPLOYEE"
-    | "LABOUR";
+  | "EMPLOYEE"
+  | "LABOUR";
 
   employee?: any;
   labour?: any;
@@ -23,10 +23,10 @@ interface AttendanceRecord {
   checkOut?: string;
 
   status?:
-    | "Present"
-    | "Absent"
-    | "Half Day"
-    | "Leave";
+  | "Present"
+  | "Absent"
+  | "Half Day"
+  | "Leave";
 
   tasksAssigned?: number;
   tasksCompleted?: number;
@@ -87,6 +87,9 @@ const AttendanceDashboard = ({
 
   const [previewDate, setPreviewDate] =
     useState("");
+
+  const [previewAttendanceId, setPreviewAttendanceId] = useState("");
+  const [previewEventId, setPreviewEventId] = useState("");
 
   const tabRecords = useMemo(() => {
     const type =
@@ -153,19 +156,25 @@ const AttendanceDashboard = ({
   const handleViewPhoto = (
     photo: string,
     employeeName: string,
-    date?: string
+    date?: string,
+    attendanceId?: string,
+    eventId?: string
   ) => {
-    if (!photo) return;
+    if (!photo || !attendanceId || !eventId) return;
 
     setPreviewPhoto(photo);
     setPreviewEmployee(employeeName);
     setPreviewDate(date || "");
+    setPreviewAttendanceId(attendanceId);
+    setPreviewEventId(eventId);
   };
 
   const closePhotoPreview = () => {
     setPreviewPhoto("");
     setPreviewEmployee("");
     setPreviewDate("");
+    setPreviewAttendanceId("");
+    setPreviewEventId("");
   };
 
   return (
@@ -250,6 +259,8 @@ const AttendanceDashboard = ({
       <AttendancePhotoPreview
         open={Boolean(previewPhoto)}
         photo={previewPhoto}
+        attendanceId={previewAttendanceId}
+        eventId={previewEventId}
         employeeName={previewEmployee}
         date={previewDate}
         onClose={closePhotoPreview}

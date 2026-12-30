@@ -396,6 +396,9 @@ const HRPage = () => {
   const [previewDate, setPreviewDate] =
     useState("");
 
+  const [previewAttendanceId, setPreviewAttendanceId] = useState("");
+  const [previewEventId, setPreviewEventId] = useState("");
+
   const loadAttendance = async () => {
     try {
       const data =
@@ -728,21 +731,25 @@ const HRPage = () => {
   const handleViewPhoto = (
     photo: string,
     employeeName: string,
-    date?: string
+    date?: string,
+    attendanceId?: string,
+    eventId?: string
   ) => {
+    if (!photo || !attendanceId || !eventId) return;
+
     setPreviewPhoto(photo);
-    setPreviewEmployee(
-      employeeName
-    );
-    setPreviewDate(
-      date || ""
-    );
+    setPreviewEmployee(employeeName);
+    setPreviewDate(date || "");
+    setPreviewAttendanceId(attendanceId);
+    setPreviewEventId(eventId);
   };
 
   const closePhotoPreview = () => {
     setPreviewPhoto("");
     setPreviewEmployee("");
     setPreviewDate("");
+    setPreviewAttendanceId("");
+    setPreviewEventId("");
   };
 
   return (
@@ -1387,17 +1394,13 @@ const HRPage = () => {
         />
 
         <AttendancePhotoPreview
-          open={Boolean(
-            previewPhoto
-          )}
+          open={Boolean(previewPhoto)}
           photo={previewPhoto}
-          employeeName={
-            previewEmployee
-          }
+          attendanceId={previewAttendanceId}
+          eventId={previewEventId}
+          employeeName={previewEmployee}
           date={previewDate}
-          onClose={
-            closePhotoPreview
-          }
+          onClose={closePhotoPreview}
         />
 
         {selectedLabour && (
